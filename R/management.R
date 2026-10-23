@@ -1,0 +1,116 @@
+# Step 7: Management (reference points, status, contour plots)
+
+management_ui <- function() {
+  tabsetPanel(
+    id = "mgmt_tabs",
+    tabPanel("Reference points and status",
+      uiOutput("mg_empty"),
+      box(width = 12, title = "Target and steepness",
+        p("These two values apply to everything on this step and on Indicators. No re-run is needed."),
+        fluidRow(
+          column(3, numericInput("mtarget", "Target SPR (%)", value = 40, min = 1, max = 100)),
+          column(3, br(), actionLink("mt_reset", textOutput("mt_reset_label", inline = TRUE))),
+          column(3, numericInput("steep", "Steepness (s)", value = 0.7, min = 0.2, max = 1, step = 0.05))),
+        p(class = "note", "The target starts at the Setup value. Changing it here does not change Setup."),
+        p(class = "note", "Steepness: default 0.7. 1 means recruitment does not depend on the stock size; lower values mean it falls faster.")),
+      fluidRow(
+        column(3, uiOutput("mg_f")), column(3, uiOutput("mg_spr")),
+        column(3, uiOutput("mg_fstar")), column(3, uiOutput("mg_ratio"))),
+      box(width = 12, title = "Equilibrium reference points",
+        tableOutput("mg_table"),
+        p(class = "note", "Fcur/Fspr is the same ratio as F/F*. Yield and biomass values depend on steepness; SPR and F/F* do not.")),
+      box(width = 12, title = "Equilibrium yield, biomass and SPR against F",
+        plotOutput("mg_eq", height = 420),
+        p(class = "note", "What the stock would settle at in the long run if it were fished at each level of F. A guide to direction and scale, not a forecast.")),
+      fluidRow(
+        box(width = 6, title = "Status as relative biomass", plotOutput("mg_bio", height = 320)),
+        box(width = 6, title = "Relative to the target (1 = at target)", plotOutput("mg_bio_rel", height = 320),
+            p(class = "note", "Corrects the depletion for steepness.")))
+    ),
+    tabPanel("Contour plots",
+      box(width = 12, title = "Yield and SPR over F and selectivity",
+        fluidRow(
+          column(4, selectInput("ct_view", "View",
+            choices = c("Whole fleet" = "fleet", "Share of F between gears" = "share", "One gear's own F" = "gear"))),
+          column(3, uiOutput("ct_gear_ui")),
+          column(4, br(), checkboxInput("ct_loss", "Include loss of recruitment (uses the steepness set on the previous tab)", FALSE))),
+        plotOutput("mg_contour", height = 480),
+        p(class = "note", "The point marks the current state. These are equilibrium results, a guide to direction and scale, not a forecast."))
+    )
+  )
+}
+
+management_server <- function(input, output, session, rv, r) {
+
+  # The management target follows the Setup target until it is edited here
+  observeEvent(input$target, {
+    if (!isTRUE(rv$mt_edited) && !is.null(input$target) && !is.na(input$target))
+      updateNumericInput(session, "mtarget", value = input$target)
+  })
+  observeEvent(input$mtarget, {
+    if (!is.null(input$mtarget) && !is.na(input$mtarget) && !is.null(input$target) && !is.na(input$target))
+      rv$mt_edited <- !isTRUE(all.equal(input$mtarget, input$target))
+  })
+  observeEvent(input$mt_reset, updateNumericInput(session, "mtarget", value = input$target))
+  output$mt_reset_label <- renderText(paste0("Reset to Setup value (", input$target, "%)"))
+
+  output$mg_empty <- renderUI({
+    if (!length(rv$runs)) div(class = "infobox", "Run the model first, using the Run model button in the left panel.")
+  })
+
+  # one equilibrium object for the run shown
+  eqstk <- reactive({
+    fit <- r$fit()
+    tryCatch(eqstklen(fit, s = r$steep(), spr.tgt = r$mt()),
+             error = function(e) { validate(need(FALSE, paste("Could not compute reference points:", conditionMessage(e)))) })
+  })
+
+  fstar <- reactive(as.numeric(fspr_flicc(r$fit(), spr = r$mt(), input = "F"))[1])
+
+  output$mg_f <- renderUI({ stat_box("Current fishing mortality (per year)", signif(as.numeric(fcur_flicc(r$fit()))[1], 3)) })
+  output$mg_spr <- renderUI({ stat_box("Current SPR", round(as.numeric(sprcur_flicc(r$fit()))[1], 3)) })
+  output$mg_fstar <- renderUI({ stat_box(paste0("F that would give SPR ", r$mt(), "% (F*)"), signif(fstar(), 3)) })
+  output$mg_ratio <- renderUI({
+    stat_box("Current F divided by F* (above 1: fishing harder than the target)",
+             round(as.numeric(fcur_flicc(r$fit()))[1] / fstar(), 2))
+  })
+
+  output$mg_table <- renderTable({
+    rp <- attr(eqstk(), "refpts")
+    v <- as.numeric(rp)
+    names(v) <- dimnames(rp)$params
+    data.frame(Fcur = v[["Fcur"]], Fspr = v[["Fspr"]], `Fcur/Fspr` = v[["Fcur"]] / v[["Fspr"]],
+               Ycur = v[["Ycur"]], SSBcur = v[["SSBcur"]], SPRcur = v[["SPRcur"]], SPR0 = v[["SPR0"]],
+               check.names = FALSE)
+  }, digits = 3)
+
+  output$mg_eq <- renderPlot(plot_eqcurves(eqstk(), reflines = c(r$mt() / 100, 0.2, 0.1), s = r$steep()))
+
+  output$mg_bio <- renderPlot({
+    fit <- r$fit()
+    stk <- tryCatch(flicc2FLStockR(fit, spr.btgt = r$mt() / 100, s = r$steep()),
+                    error = function(e) validate(need(FALSE, conditionMessage(e))))
+    plot_LBAdvice(stk)
+  })
+  output$mg_bio_rel <- renderPlot({
+    fit <- r$fit()
+    stk <- tryCatch(flicc2FLStockR(fit, spr.btgt = r$mt() / 100, s = r$steep(), rel = TRUE),
+                    error = function(e) validate(need(FALSE, conditionMessage(e))))
+    plot_LBAdvice(stk, panels = 1)
+  })
+
+  # ---- contour plots ----
+  output$ct_gear_ui <- renderUI({
+    if (!identical(input$ct_view, "gear")) return(NULL)
+    selectInput("ct_gear", "Gear", choices = r$gears())
+  })
+  output$mg_contour <- renderPlot({
+    fit <- r$fit()
+    view <- input$ct_view %||% "fleet"
+    gear <- if (identical(view, "gear")) input$ct_gear else NULL
+    if (identical(view, "gear")) req(gear)
+    cf <- contour_flicc(fit, gear = gear, view = view)
+    plot_contour_flicc(cf, gear = gear, s = if (isTRUE(input$ct_loss)) r$steep() else NULL,
+                       ref = c(r$mt(), 20))
+  })
+}

@@ -1,0 +1,126 @@
+# Step 1: Setup (Data, Life history, Fishery, Model options)
+
+setup_ui <- function() {
+  tagList(
+    uiOutput("setup_from"),
+    tabsetPanel(
+      id = "setup_tabs",
+      tabPanel("Data",
+        box(width = 12, title = "Length-frequency data",
+          fileInput("file", "Upload length-frequency data (.csv) *", accept = ".csv"),
+          checkboxInput("use_example", "Use example data (alfonsino)", value = TRUE),
+          textOutput("data_label"),
+          uiOutput("data_preview"),
+          div(class = "formatbox", tags$strong("Notes about data format"), tags$br(),
+              "Your file needs to include bin length (cm), sample year, gear, and fish count (number per bin).")
+        )
+      ),
+      tabPanel("Life history",
+        box(width = 12, title = "Biological parameters",
+          p(class = "note", "Fields marked * are required. The values shown are the alfonsino example."),
+          fluidRow(
+            column(2, numericInput("lh_linf", "Linf (cm) *", value = 55.7)),
+            column(2, numericInput("lh_k", "k (per year) *", value = 0.08)),
+            column(2, numericInput("lh_M", "M (per year) *", value = 0.162)),
+            column(2, numericInput("lh_L50", "L50 (cm) *", value = 31.1859)),
+            column(2, numericInput("lh_a", "a (weight-length) *", value = 4.721956e-06)),
+            column(2, numericInput("lh_b", "b (weight-length) *", value = 3.146168))
+          ),
+          uiOutput("lh_warn")
+        ),
+        box(width = 12, title = "Natural mortality model",
+          radioButtons("mm", NULL, inline = TRUE,
+            choices = c("Constant" = "constant", "Inverse" = "inverse",
+                        "Lorenzen" = "Lorenzen", "Gislason" = "Gislason"))
+        ),
+        fluidRow(
+          box(width = 4, title = "Natural mortality at length", plotOutput("plot_m", height = 260)),
+          box(width = 4, title = "Maturity at length", plotOutput("plot_mat", height = 260)),
+          box(width = 4, title = "Weight at length", plotOutput("plot_lw", height = 260))
+        )
+      ),
+      tabPanel("Fishery",
+        box(width = 12, title = "Fishery (by gear)",
+          p(class = "note", "One row per gear in your file. Fields marked * are required."),
+          p(class = "note", tags$strong("Selectivity shape: "),
+            "S-shaped is the default and the most common. If you know a gear misses large fish, choose a dome now. Otherwise, explore other shapes in the Selectivity step after the model has run."),
+          p(class = "note", tags$strong("% catch: "),
+            "use catch or landings data, not the number of fish measured. Shares should add up to 100%."),
+          uiOutput("gear_rows"),
+          uiOutput("gear_total")
+        ),
+        box(width = 12, title = "Management target",
+          numericInput("target", "Target SPR (%)", value = 40, min = 1, max = 100, width = "160px"),
+          actionButton("target_reset", "Reset to 40%"),
+          p(class = "note", "40% is the standard starting point. This is the starting value: the Management step begins with it and has its own copy to explore. It does not affect the model fit, so no re-run is needed."),
+          div(class = "formatbox", tags$strong("Why 40%?"), " [Reference needed]")
+        )
+      ),
+      tabPanel("Model options",
+        box(width = 12, title = "Model options",
+          p(class = "note", tags$strong("Optional, advanced model tuning. "),
+            "Not needed for a first run: the defaults suit most data sets. Change a setting only if you have a reason, and change one at a time. The effective sample size is set in Explore data."),
+          fluidRow(
+            column(4, selectInput("obs", "Observation model",
+              choices = c("Dirichlet-multinomial" = "dm", "Multinomial" = "mn", "Negative binomial" = "nb"))),
+            column(4, selectInput("dm_theta", "Sample-size weighting",
+              choices = c("Saturating (default)" = "saturating", "Fixed" = "fixed", "Linear" = "linear"))),
+            column(4, selectInput("pop", "Growth model",
+              choices = c("Growth groups (gtg)" = "gtg", "Gamma (slower)" = "gamma")))
+          ),
+          fluidRow(
+            column(4, numericInput("cvl", "Growth variability, CVL", value = 0.1, min = 0.01, step = 0.01)),
+            column(4, numericInput("sigmaF", "Year-to-year variation in F", value = 0.3, min = 0.01, step = 0.05)),
+            column(4, selectInput("units", "Catch shares in",
+              choices = c("Weight" = "weight", "Numbers" = "numbers")))
+          )
+        )
+      )
+    )
+  )
+}
+
+setup_server <- function(input, output, session, rv, r) {
+
+  # ---- life history ----
+  output$lh_warn <- renderUI({
+    w <- lh_warnings(r$lh())
+    if (!length(w)) return(NULL)
+    div(class = "warnbox", tags$strong("Check these values. "), "You can still run the model.",
+        tags$ul(lapply(w, tags$li)))
+  })
+  output$plot_m   <- renderPlot(plot_m(r$stklen()))
+  output$plot_mat <- renderPlot(plot_mat(r$stklen()))
+  output$plot_lw  <- renderPlot(plot_lw(r$stklen()))
+
+  # ---- fishery: one row per gear in the file ----
+  output$gear_rows <- renderUI({
+    g <- r$gears()
+    validate(need(length(g) > 0, "Load data first (Data tab)."))
+    ex <- identical(rv$source, "example")
+    defs <- if (ex && length(g) == 2) c(70, 30) else rep(NA_real_, length(g))
+    lapply(seq_along(g), function(i) {
+      fluidRow(
+        column(6, selectInput(paste0("sel_", i), paste0(g[i], " *  selectivity shape"),
+          choices = c("S-shaped (logistic)" = "logistic", "Dome-shaped" = "dsnormal",
+                      "Symmetric dome" = "normal", "Two size modes" = "binormal",
+                      "Two size modes, second one a dome" = "bidsnormal"),
+          selected = "logistic")),
+        column(3, numericInput(paste0("share_", i), "% catch", value = defs[i], min = 0, max = 100))
+      )
+    })
+  })
+  # keep the gear inputs alive even when the Fishery tab is not open
+  outputOptions(output, "gear_rows", suspendWhenHidden = FALSE)
+
+  output$gear_total <- renderUI({
+    sh <- r$shares()
+    if (!length(sh)) return(NULL)
+    tot <- round(sum(sh, na.rm = TRUE), 1)
+    ok <- abs(tot - 100) < 0.05
+    tags$p(style = paste0("font-weight:600; color:", if (ok) "#1c6b3d" else "#7a4b00"),
+           paste0("Total catch share: ", tot, "%", if (!ok) " (should be 100%)"))
+  })
+
+  observeEvent(input$target_reset, updateNumericInput(session, "target", value = 40))
+}

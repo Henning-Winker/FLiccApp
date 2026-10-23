@@ -1,0 +1,284 @@
+# Small helper functions used across the app.
+
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
+
+# ---- data -----------------------------------------------------------------
+
+# Example data: splendid alfonsino, shipped with FLicc, as a long table
+example_long <- function() {
+  e <- new.env()
+  data("alfonsino", package = "FLicc", envir = e)
+  df <- as.data.frame(e$lfd_alfonsino)
+  df <- df[, c("len", "year", "qname", "data")]
+  df$qname <- as.character(df$qname)
+  df
+}
+
+# Read an uploaded csv and return list(ok, df, msg).
+# The file needs: length (lower bin edge, cm), year, gear, count.
+read_upload <- function(path) {
+  df <- tryCatch(read.csv(path, stringsAsFactors = FALSE, check.names = FALSE),
+                 error = function(e) NULL)
+  if (is.null(df) || nrow(df) == 0)
+    return(list(ok = FALSE, msg = "The file could not be read as a csv table."))
+  names(df) <- tolower(trimws(names(df)))
+  pick <- function(cands) { hit <- intersect(cands, names(df)); if (length(hit)) hit[1] else NA }
+  cl <- pick(c("len", "length", "length_cm", "bin", "bin_length"))
+  cy <- pick(c("year", "sample_year"))
+  cg <- pick(c("qname", "gear", "fleet", "unit"))
+  cn <- pick(c("data", "count", "counts", "n", "freq", "frequency", "fish"))
+  miss <- c(len = cl, year = cy, gear = cg, count = cn)
+  if (anyNA(miss))
+    return(list(ok = FALSE, msg = paste0("Column not found: ",
+      paste(names(miss)[is.na(miss)], collapse = ", "),
+      ". The file needs bin length (cm), sample year, gear, and fish count.")))
+  out <- data.frame(len = suppressWarnings(as.numeric(df[[cl]])),
+                    year = suppressWarnings(as.numeric(df[[cy]])),
+                    qname = as.character(df[[cg]]),
+                    data = suppressWarnings(as.numeric(df[[cn]])),
+                    stringsAsFactors = FALSE)
+  if (anyNA(out$len) || anyNA(out$year))
+    return(list(ok = FALSE, msg = "Length and year must be numbers, with no blanks."))
+  if (anyNA(out$data))
+    return(list(ok = FALSE, msg = "Some fish counts are blank or not numbers. Use 0 where no fish were measured."))
+  if (any(out$data < 0))
+    return(list(ok = FALSE, msg = "Fish counts cannot be negative."))
+  list(ok = TRUE, df = out)
+}
+
+preview_text <- function(df) {
+  g <- sort(unique(df$qname))
+  paste0(length(g), " gear", if (length(g) != 1) "s", " (", paste(g, collapse = ", "), ") | ",
+         min(df$year), " to ", max(df$year), " | lengths ", min(df$len), " to ", max(df$len),
+         " cm | ", format(round(sum(df$data)), big.mark = ","), " fish measured")
+}
+
+# Long table -> FLQuants (one element per gear)
+build_lfd <- function(df) {
+  wide <- lfd_long_to_wide(df)
+  FLQuantLen(wide, unit = "cm", midL = FALSE)
+}
+
+# ---- sanity checks (do not block a run) -----------------------------------
+
+lh_warnings <- function(lh) {
+  # lh: named numeric c(linf, k, M, L50, a, b)
+  w <- character(0)
+  if (any(is.na(lh)) || any(lh[c("linf", "k", "M", "L50", "a")] <= 0))
+    w <- c(w, "Linf, k, M, L50 and a must be positive numbers.")
+  if (!anyNA(lh[c("linf", "L50")]) && lh["L50"] >= lh["linf"])
+    w <- c(w, "L50 should be below Linf.")
+  if (!is.na(lh["b"]) && (lh["b"] < 2 || lh["b"] > 4))
+    w <- c(w, "b (weight-length) is usually about 2 to 4. Check the value and its units.")
+  w
+}
+
+# ---- runs ------------------------------------------------------------------
+
+unique_name <- function(name, others) {
+  if (!(name %in% others)) return(name)
+  k <- 2
+  while (paste0(name, " (", k, ")") %in% others) k <- k + 1
+  paste0(name, " (", k, ")")
+}
+
+# Which settings differ between two snapshots (shown in "What changed")
+diff_text <- function(prev, now) {
+  if (is.null(prev)) return("First run")
+  out <- character(0)
+  if (!identical(prev$mm, now$mm)) out <- c(out, paste("M model:", now$mm))
+  if (!identical(prev$obs, now$obs)) out <- c(out, paste("Observation model:", now$obs))
+  if (!identical(prev$dm, now$dm)) out <- c(out, paste("Sample-size weighting:", now$dm))
+  if (!identical(prev$pop, now$pop)) out <- c(out, paste("Growth model:", now$pop))
+  if (!identical(prev$cvl, now$cvl)) out <- c(out, paste("CVL:", now$cvl))
+  if (!identical(prev$sigmaF, now$sigmaF)) out <- c(out, paste("F variation:", now$sigmaF))
+  if (!identical(prev$units, now$units)) out <- c(out, paste("Catch shares in:", now$units))
+  if (!identical(prev$ess, now$ess)) out <- c(out, if (is.null(now$ess)) "Sample size: raw counts" else paste("Sample size:", now$ess))
+  if (!identical(prev$trim, now$trim)) out <- c(out, "Trimmed lengths")
+  if (!identical(prev$extra, now$extra)) out <- c(out, "Extra options (plus group, robust, tail cut, priors)")
+  if (!identical(prev$sel, now$sel)) out <- c(out, "Selectivity shape")
+  if (!identical(prev$share, now$share)) out <- c(out, "Catch shares")
+  if (!identical(prev$lh, now$lh)) out <- c(out, "Life-history values")
+  if (length(out)) paste(out, collapse = "; ") else "No settings changed"
+}
+
+# ---- shared reactive objects ----------------------------------------------
+
+make_reactives <- function(input, rv) {
+  r <- list()
+
+  r$lfd <- reactive({ req(rv$long); build_lfd(rv$long) })
+
+  r$gears <- reactive({
+    if (is.null(rv$long)) character(0) else sort(unique(as.character(rv$long$qname)))
+  })
+
+  r$lh <- reactive({
+    c(linf = input$lh_linf %||% NA_real_, k = input$lh_k %||% NA_real_,
+      M = input$lh_M %||% NA_real_, L50 = input$lh_L50 %||% NA_real_,
+      a = input$lh_a %||% NA_real_, b = input$lh_b %||% NA_real_)
+  })
+
+  r$lhpar <- reactive({
+    lh <- r$lh()
+    validate(need(!anyNA(lh) && all(lh > 0), "Enter the life-history values in Setup first."))
+    FLPar(linf = lh[["linf"]], k = lh[["k"]], M = lh[["M"]],
+          L50 = lh[["L50"]], a = lh[["a"]], b = lh[["b"]])
+  })
+
+  # Data as the model sees it: trimmed and/or rescaled to an effective sample size
+  r$lfd_model <- reactive({
+    lfd <- r$lfd()
+    tr <- rv$trim
+    if (!is.null(tr)) lfd <- lfd_trim(lfd, Lmin = tr$Lmin, Lmax = tr$Lmax, verbose = FALSE)
+    if (!is.null(rv$ess_applied)) lfd <- lfdess(lfd, ess.g = rv$ess_applied)
+    lfd
+  })
+
+  # Life-history plots use the full data; the model uses the data it is given
+  r$stklen <- reactive({
+    stocklen(r$lfd(), r$lhpar(), m_model = input$mm %||% "constant")
+  })
+  r$stklen_model <- reactive({
+    stocklen(r$lfd_model(), r$lhpar(), m_model = input$mm %||% "constant")
+  })
+
+  r$shares <- reactive({
+    n <- length(r$gears())
+    vapply(seq_len(n), function(i) as.numeric(input[[paste0("share_", i)]] %||% NA_real_), numeric(1))
+  })
+
+  r$sel <- reactive({
+    n <- length(r$gears())
+    vapply(seq_len(n), function(i) as.character(input[[paste0("sel_", i)]] %||% "logistic"), character(1))
+  })
+
+  # Everything that needs a re-run if it changes
+  r$snap <- reactive({
+    list(lh = unname(r$lh()), mm = input$mm, obs = input$obs, dm = input$dm_theta,
+         pop = input$pop, cvl = input$cvl, sigmaF = input$sigmaF, units = input$units,
+         sel = r$sel(), share = r$shares(), ess = rv$ess_applied, trim = rv$trim, extra = rv$extra)
+  })
+
+  # Can the model be run? (and what is missing)
+  r$ready <- reactive({
+    miss <- character(0)
+    if (is.null(rv$long)) miss <- c(miss, "load data")
+    lh <- r$lh()
+    if (anyNA(lh) || any(lh <= 0)) miss <- c(miss, "enter the life-history values")
+    sh <- r$shares()
+    if (length(sh) == 0 || anyNA(sh) || abs(sum(sh) - 100) > 0.05)
+      miss <- c(miss, "make the catch shares total 100%")
+    list(ok = length(miss) == 0, missing = miss)
+  })
+
+  # Management target SPR (%) and steepness, shared by Management and Indicators
+  r$mt <- reactive({
+    v <- input$mtarget
+    if (is.null(v) || is.na(v) || v <= 0 || v > 100) 40 else v
+  })
+  r$steep <- reactive({
+    v <- input$steep
+    if (is.null(v) || is.na(v) || v < 0.2 || v > 1) 0.7 else v
+  })
+
+  r$fit <- reactive({
+    req(length(rv$runs) > 0, rv$cur > 0)
+    rv$runs[[rv$cur]]$fit
+  })
+
+  r
+}
+
+# ---- data checks (Explore data) ---------------------------------------------
+
+# Number of fish and number of occupied length bins, per gear and year
+sample_table <- function(lfd) {
+  do.call(rbind, lapply(names(lfd), function(g) {
+    q <- lfd[[g]]
+    data.frame(gear = g,
+               year = as.numeric(dimnames(q)$year),
+               n = apply(q@.Data, 2, sum, na.rm = TRUE),
+               bins = apply(q@.Data, 2, function(v) sum(v > 0, na.rm = TRUE)),
+               stringsAsFactors = FALSE)
+  }))
+}
+
+# Warnings shown only when triggered (they never block a run)
+data_warnings <- function(lfd) {
+  tb <- sample_table(lfd)
+  w <- character(0)
+  low <- tb[tb$n > 0 & (tb$n < 50 | tb$bins < 10), ]
+  for (i in seq_len(nrow(low)))
+    w <- c(w, paste0(low$gear[i], " has ", round(low$n[i]), " fish in ", low$year[i],
+                     " in ", low$bins[i], " length bins (fewer than 50 fish or 10 bins)."))
+  empty <- tb[tb$n == 0, ]
+  for (g in unique(empty$gear))
+    w <- c(w, paste0(g, " has no samples in ", paste(empty$year[empty$gear == g], collapse = ", "), "."))
+  w
+}
+
+# Share of fish near or beyond Linf, by gear
+largest_fish_table <- function(lfd, linf) {
+  do.call(rbind, lapply(names(lfd), function(g) {
+    q <- lfd[[g]]
+    L <- as.numeric(dimnames(q)$len)
+    tot <- apply(q@.Data, 1, sum, na.rm = TRUE)
+    n <- sum(tot)
+    data.frame(Gear = g,
+               `Largest fish (cm)` = if (n > 0) max(L[tot > 0]) else NA,
+               `% at or above 90% of Linf` = round(100 * sum(tot[L >= 0.9 * linf]) / max(n, 1), 1),
+               `% at or above Linf` = round(100 * sum(tot[L >= linf]) / max(n, 1), 1),
+               check.names = FALSE, stringsAsFactors = FALSE)
+  }))
+}
+
+# A simple number box
+stat_box <- function(label, value) {
+  div(class = "statbox", div(class = "lab", label), div(class = "val", value))
+}
+
+# ---- refits for the what-if tests -------------------------------------------
+
+# Refit a saved run with some changes: settings (a named list that is merged into
+# the run's settings), a different stock object, or different selectivity shapes.
+# Returns the fit, or an error object (so one failure does not stop the others).
+refit_one <- function(a, settings = list(), stk = NULL, sel_fun = NULL) {
+  s <- modifyList(a$settings, settings)
+  tryCatch(
+    suppressWarnings(fiticc(a$lfd, if (is.null(stk)) a$stk else stk,
+                            sel_fun = if (is.null(sel_fun)) a$sel_fun else sel_fun,
+                            catch_by_gear = a$catch_by_gear, settings = s,
+                            n_restart = 5, verbose = FALSE)),
+    error = function(e) e)
+}
+
+# Run several refits, with a progress bar. specs: named list of list(settings, stk, sel_fun)
+do_tests <- function(run, specs, label = "Refitting.") {
+  fits <- list(); errs <- character(0)
+  n <- length(specs)
+  withProgress(message = label, value = 0, {
+    for (nm in names(specs)) {
+      sp <- specs[[nm]]
+      res <- refit_one(run$args, settings = if (is.null(sp$settings)) list() else sp$settings,
+                       stk = sp$stk, sel_fun = sp$sel_fun)
+      incProgress(1 / n)
+      if (inherits(res, "error")) errs[nm] <- conditionMessage(res) else fits[[nm]] <- res
+    }
+  })
+  list(main = run$fit, run = run$name, fits = fits, errs = errs)
+}
+
+# Summary table of a list of fits: convergence, SPR with interval, change from the first fit
+summ_table <- function(fits, spr = 40, aic = TRUE) {
+  fs <- fits_summary(fits, spr = spr)
+  out <- data.frame(Run = fs$run, Convergence = fs$conv,
+                    `Last-year SPR (95% interval)` = sprintf("%.3f (%.3f to %.3f)", fs$SPR, fs$lwr, fs$upr),
+                    `Change from main` = round(fs$SPR - fs$SPR[1], 3),
+                    check.names = FALSE, stringsAsFactors = FALSE)
+  if (aic) {
+    out$AIC <- fs$AIC
+    out$dAIC <- round(fs$AIC - min(fs$AIC, na.rm = TRUE), 1)
+  }
+  out
+}

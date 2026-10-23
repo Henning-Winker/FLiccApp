@@ -1,0 +1,81 @@
+# Loading data: example data, uploaded files, and "Start over".
+
+data_server <- function(input, output, session, rv, r) {
+
+  # The app starts with the example data loaded
+  rv$long <- example_long()
+  rv$source <- "example"
+
+  lh_example <- c(55.7, 0.08, 0.162, 31.1859, 4.721956e-06, 3.146168)
+  lh_ids <- c("lh_linf", "lh_k", "lh_M", "lh_L50", "lh_a", "lh_b")
+
+  # Put all settings back to their starting values (example data) or blank (own data)
+  reset_settings <- function(example) {
+    vals <- if (example) lh_example else rep(NA_real_, 6)
+    for (i in 1:6) updateNumericInput(session, lh_ids[i], value = vals[i])
+    updateRadioButtons(session, "mm", selected = "constant")
+    updateSelectInput(session, "obs", selected = "dm")
+    updateSelectInput(session, "dm_theta", selected = "saturating")
+    updateSelectInput(session, "pop", selected = "gtg")
+    updateNumericInput(session, "cvl", value = 0.1)
+    updateNumericInput(session, "sigmaF", value = 0.3)
+    updateSelectInput(session, "units", selected = "weight")
+    updateNumericInput(session, "target", value = 40)
+    updateTextInput(session, "run_name", value = "")
+    rv$runs <- list()
+    rv$cur <- 0
+    rv$explored <- FALSE
+    rv$ess_applied <- NULL
+    rv$trim <- NULL
+    rv$miss <- NULL
+    rv$tests <- list()
+    rv$extra <- NULL
+    updateNumericInput(session, "ess", value = 500)
+    updateNumericInput(session, "Lmin", value = NA)
+    updateNumericInput(session, "Lmax", value = NA)
+  }
+
+  # Uploading a file replaces the data and resets the app
+  observeEvent(input$file, {
+    res <- read_upload(input$file$datapath)
+    if (!res$ok) {
+      showNotification(res$msg, type = "error", duration = 12)
+      return()
+    }
+    rv$long <- res$df
+    rv$source <- "upload"
+    rv$file_name <- input$file$name
+    updateCheckboxInput(session, "use_example", value = FALSE)
+    reset_settings(example = FALSE)
+  })
+
+  # The example tick box: ticking loads the example; unticking only matters if the example is in use
+  observeEvent(input$use_example, {
+    if (isTRUE(input$use_example)) {
+      rv$long <- example_long()
+      rv$source <- "example"
+      reset_settings(example = TRUE)
+    } else if (identical(rv$source, "example")) {
+      rv$long <- NULL
+      rv$source <- "none"
+      reset_settings(example = FALSE)
+    }
+  }, ignoreInit = TRUE)
+
+  observeEvent(input$start_over, {
+    rv$long <- example_long()
+    rv$source <- "example"
+    updateCheckboxInput(session, "use_example", value = TRUE)
+    reset_settings(example = TRUE)
+  })
+
+  output$data_label <- renderText({
+    paste("Using:", switch(rv$source, example = "example data (alfonsino)",
+                           upload = rv$file_name, "no data"))
+  })
+
+  output$data_preview <- renderUI({
+    req(rv$long)
+    div(class = "infobox", tags$strong("Preview. "), preview_text(rv$long))
+  })
+}
