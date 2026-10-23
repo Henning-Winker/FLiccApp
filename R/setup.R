@@ -2,7 +2,7 @@
 
 setup_ui <- function() {
   tagList(
-    uiOutput("setup_from"),
+    fluidRow(column(4, uiOutput("setup_from")), column(8, uiOutput("setup_edited"))),
     tabsetPanel(
       id = "setup_tabs",
       tabPanel("Data",

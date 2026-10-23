@@ -30,6 +30,7 @@ data_server <- function(input, output, session, rv, r) {
     rv$miss <- NULL
     rv$tests <- list()
     rv$extra <- NULL
+    rv$loaded_run <- NULL
     updateNumericInput(session, "ess", value = 500)
     updateNumericInput(session, "Lmin", value = NA)
     updateNumericInput(session, "Lmax", value = NA)

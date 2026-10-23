@@ -72,21 +72,30 @@ run_server <- function(input, output, session, rv, r) {
       if (stale) "#f5a623; background:#fff4e0; color:#7a4b00;" else "#9cc3dc; background:#eef6fb; color:#1f5f87;"), txt)
   })
 
-  # Setup page: which inputs it shows, and a button to load the shown run's settings
+  # Setup page: pick a saved run to load its settings into Setup
   output$setup_from <- renderUI({
-    req(length(rv$runs) > 0)
-    last <- rv$runs[[length(rv$runs)]]
-    edited <- !identical(r$snap(), last$snap)
-    div(style = "margin-bottom:10px;",
-        tags$strong("Setup shows: "),
-        if (edited) paste("Edited since", last$name) else paste(last$name, "inputs"),
-        " ",
-        actionButton("load_settings", "Load the shown run's settings into Setup"))
+    nm <- run_names()
+    req(length(nm) > 0)
+    sel <- isolate(rv$loaded_run)
+    selectInput("load_from", "Load settings from", choices = nm,
+                selected = if (!is.null(sel) && sel %in% nm) sel else nm[length(nm)])
   })
 
-  observeEvent(input$load_settings, {
-    req(length(rv$runs) > 0, rv$cur > 0)
-    s <- rv$runs[[rv$cur]]$snap
+  output$setup_edited <- renderUI({
+    req(length(rv$runs) > 0)
+    k <- match(rv$loaded_run %||% "", run_names())
+    if (is.na(k)) k <- length(rv$runs)
+    from <- rv$runs[[k]]$name
+    edited <- !identical(r$snap(), rv$runs[[k]]$snap)
+    div(style = "margin-top:25px; font-weight:600;",
+        if (edited) paste("Setup has been edited since", from) else paste("Setup matches", from))
+  })
+
+  observeEvent(input$load_from, {
+    nm <- run_names()
+    k <- match(input$load_from, nm)
+    if (is.na(k) || identical(input$load_from, rv$loaded_run)) return()
+    s <- rv$runs[[k]]$snap
     ids <- c("lh_linf", "lh_k", "lh_M", "lh_L50", "lh_a", "lh_b")
     for (i in 1:6) updateNumericInput(session, ids[i], value = s$lh[i])
     updateRadioButtons(session, "mm", selected = s$mm)
@@ -103,6 +112,7 @@ run_server <- function(input, output, session, rv, r) {
       updateSelectInput(session, paste0("sel_", i), selected = s$sel[i])
       updateNumericInput(session, paste0("share_", i), value = s$share[i])
     }
+    rv$loaded_run <- input$load_from
   })
 
   # ---- Run model ----
@@ -158,6 +168,7 @@ run_server <- function(input, output, session, rv, r) {
     rv$miss <- NULL
     rv$runs <- runs
     rv$cur <- idx
+    rv$loaded_run <- name
     updateTextInput(session, "run_name", value = "")
     updateRadioButtons(session, "save_mode", selected = "new")
   })

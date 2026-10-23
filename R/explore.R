@@ -37,9 +37,10 @@ explore_ui <- function() {
         p(class = "note", "Share of the sampled fish near or beyond Linf, by gear.")),
       box(width = 12, title = "Trim the lengths shown",
         p("Set a smallest and a largest length to look at a subset of the data."),
+        textOutput("len_range"),
         fluidRow(
-          column(3, numericInput("Lmin", "Smallest length kept, Lmin (cm)", value = NA)),
-          column(3, numericInput("Lmax", "Largest length kept, Lmax (cm)", value = NA))),
+          column(3, numericInput("Lmin", "Remove bins below Lmin (cm)", value = NA)),
+          column(3, numericInput("Lmax", "Remove bins starting at or above Lmax (cm)", value = NA))),
         p(class = "note", "Leave a box blank to keep all lengths on that side."),
         uiOutput("trim_info"),
         plotOutput("plot_trim", height = 360),
@@ -64,14 +65,14 @@ explore_ui <- function() {
         plotOutput("plot_cc", height = 380),
         p(class = "note", "Log of the number of fish at each length, by year."))),
 
-    tabPanel("Missing data",
+    tabPanel("Data gaps test",
       box(width = 12, title = "Remove some samples and refit",
-        p("Blank out the samples of chosen gear-years and compare the SPR trajectory with the full data. The model bridges gaps using neighbouring years, so intervals widen where data are missing."),
-        fluidRow(
-          column(3, uiOutput("miss_gear_ui")),
-          column(4, textInput("miss_years", "Years to remove", value = "2016, 2017"))),
-        actionButton("miss_run", "Run missing-data test"),
-        p(class = "note", "Fits the model with gaps and compares it with the main fit, so run the main model first."),
+        p("Blank out the samples of chosen gear-years and compare the SPR trajectory with the full data. The model bridges gaps using neighbouring years, so intervals widen where data are missing. This tab does not look for missing data: the Sample size tab does that."),
+        uiOutput("miss_rows"),
+        actionButton("miss_add", "Add another"),
+        actionButton("miss_del", "Remove last row"),
+        tags$div(style = "margin-top:10px;", actionButton("miss_run", "Run data gaps test")),
+        p(class = "note", "Each row removes the years you type for one gear, or for all gears. Fits the model with gaps and compares it with the main fit, so run the main model first."),
         uiOutput("miss_msg")),
       uiOutput("miss_out"))
   )
@@ -131,6 +132,12 @@ explore_server <- function(input, output, session, rv, r) {
                      "% of fish are at or above Linf (more than 1%). Re-check Linf, trim extreme lengths, or try a tail cut in Test assumptions.")))))
   })
 
+  output$len_range <- renderText({
+    need_data()
+    lr <- length_range(r$lfd())
+    paste0("Lengths in your data: bins start from ", lr$min, " cm to ", lr$max, " cm (bin width ", lr$step, " cm). Bins are named by their lower edge.")
+  })
+
   trimmed <- reactive({
     need_data()
     lmin <- if (is.finite(input$Lmin %||% NA)) input$Lmin else NULL
@@ -168,10 +175,15 @@ explore_server <- function(input, output, session, rv, r) {
     need_data()
     plot_growth(r$lhpar(), CVL = input$cvl, lfd = r$lfd(), composition = isTRUE(input$gr_comp))
   })
-  output$plot_growth_lfd <- renderPlot({
+  # calculated once and reused, so ticking the band box does not recalculate
+  gp_tracks <- reactive({
     need_data()
-    gp <- growth_phase_flicc(r$lhpar(), lfd = r$lfd(), CVL = input$cvl)
-    plot_growth_lfd(gp, band = isTRUE(input$gr_band))
+    withProgress(message = "Calculating cohort tracks. This can take a moment.", value = 0.5, {
+      growth_phase_flicc(r$lhpar(), lfd = r$lfd(), CVL = input$cvl)
+    })
+  })
+  output$plot_growth_lfd <- renderPlot({
+    plot_growth_lfd(gp_tracks(), band = isTRUE(input$gr_band))
   })
 
   # ---- Catch curves ----
@@ -184,9 +196,23 @@ explore_server <- function(input, output, session, rv, r) {
     plot_zlcc(r$lfd()[[input$cc_gear]], r$lhpar())
   })
 
-  # ---- Missing data ----
-  output$miss_gear_ui <- renderUI({
-    selectInput("miss_gear", "Gear", choices = r$gears())
+  # ---- Data gaps test ----
+  miss_n <- reactiveVal(1)
+  observeEvent(input$miss_add, if (miss_n() < 6) miss_n(miss_n() + 1))
+  observeEvent(input$miss_del, if (miss_n() > 1) miss_n(miss_n() - 1))
+
+  output$miss_rows <- renderUI({
+    n <- miss_n()
+    g <- r$gears()
+    lapply(seq_len(n), function(i) {
+      gid <- paste0("miss_gear_", i); yid <- paste0("miss_years_", i)
+      fluidRow(
+        column(4, selectInput(gid, if (i == 1) "Gear" else NULL,
+          choices = c("All gears" = "__all__", setNames(g, g)),
+          selected = isolate(input[[gid]]))),
+        column(5, textInput(yid, if (i == 1) "Years to remove" else NULL,
+          value = isolate(input[[yid]]) %||% (if (i == 1) "2016, 2017" else ""))))
+    })
   })
 
   observeEvent(input$miss_run, {
@@ -194,20 +220,28 @@ explore_server <- function(input, output, session, rv, r) {
       showNotification("Run the main model first.", type = "warning"); return()
     }
     run <- rv$runs[[rv$cur]]
-    yrs <- suppressWarnings(as.numeric(strsplit(trimws(input$miss_years), "[,; ]+")[[1]]))
-    if (!length(yrs) || anyNA(yrs)) {
-      showNotification("Enter years as numbers, for example 2016, 2017.", type = "warning"); return()
-    }
     a <- run$args
     lfd2 <- a$lfd
-    g <- input$miss_gear
-    have <- dimnames(lfd2[[g]])$year
-    if (!all(as.character(yrs) %in% have)) {
-      showNotification("Some of those years are not in the data for this gear.", type = "warning"); return()
+    removed <- character(0)
+    for (i in seq_len(miss_n())) {
+      yrs <- suppressWarnings(as.numeric(strsplit(trimws(input[[paste0("miss_years_", i)]] %||% ""), "[,; ]+")[[1]]))
+      yrs <- yrs[!is.na(yrs)]
+      if (!length(yrs)) next
+      gsel <- input[[paste0("miss_gear_", i)]] %||% "__all__"
+      gs <- if (identical(gsel, "__all__")) names(lfd2) else gsel
+      for (g in gs) {
+        use <- as.character(yrs)[as.character(yrs) %in% dimnames(lfd2[[g]])$year]
+        if (length(use)) {
+          q <- lfd2[[g]]
+          q[, use] <- 0
+          lfd2[[g]] <- q
+          removed <- c(removed, paste0(g, ": ", paste(use, collapse = ", ")))
+        }
+      }
     }
-    q <- lfd2[[g]]
-    q[, as.character(yrs)] <- 0
-    lfd2[[g]] <- q
+    if (!length(removed)) {
+      showNotification("No samples to remove. Check the gears and years (they must be in the data).", type = "warning"); return()
+    }
     fit2 <- NULL
     withProgress(message = "Refitting with gaps.", value = 0.5, {
       fit2 <- tryCatch(
@@ -219,7 +253,7 @@ explore_server <- function(input, output, session, rv, r) {
       showNotification(paste("The test could not be fitted:", conditionMessage(fit2)), type = "error", duration = 12)
       return()
     }
-    rv$miss <- list(fit = fit2, lfd = lfd2, run = run$name)
+    rv$miss <- list(fit = fit2, lfd = lfd2, run = run$name, removed = removed)
   })
 
   output$miss_msg <- renderUI({
@@ -229,6 +263,7 @@ explore_server <- function(input, output, session, rv, r) {
   output$miss_out <- renderUI({
     req(rv$miss)
     tagList(
+      div(class = "infobox", "Removed: ", paste(rv$miss$removed, collapse = "; "), "."),
       box(width = 6, title = "Samples left after removal", plotOutput("plot_miss_n", height = 280)),
       box(width = 6, title = "SPR with and without the gaps", plotOutput("plot_miss_spr", height = 280)))
   })

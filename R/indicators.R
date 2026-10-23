@@ -21,15 +21,17 @@ indicators_ui <- function() {
         plotOutput("in_lbfao", height = 320),
         p(class = "note", "SPR divided by the target in each year, shaded by the status zones above."))),
     tabPanel("Length indicators",
-      box(width = 12, title = "Show results for",
-        uiOutput("in_gear_ui")),
       box(width = 12, title = "Large-fish indicator",
         p("The proportion of large fish in the catch compared with what is expected at the target SPR. Below 1 means fewer large fish than expected."),
         numericInput("lbi_thresh", "LBI threshold", value = 0.75, min = 0.1, max = 1, step = 0.05, width = "200px"),
         p(class = "note", "This is the default value (0.75) and it can be changed. It sets what counts as a large fish."),
+        plotOutput("in_lbispr", height = 340)),
+      box(width = 12, title = "Observed and expected length composition",
         fluidRow(
-          column(6, plotOutput("in_lbispr", height = 320)),
-          column(6, uiOutput("in_year_ui"), plotOutput("in_lbip", height = 270)))),
+          column(3, uiOutput("in_gear_ui")),
+          column(3, uiOutput("in_year_ui"))),
+        p(class = "note", "Choose one gear and one year, one gear across all years, or all gears for one year."),
+        plotOutput("in_lbip", height = "auto")),
       box(width = 12, title = "Mean-length indicator",
         p("The average length of the catch compared with the average expected at a reference level."),
         selectInput("lbm_ref", "Reference",
@@ -58,13 +60,14 @@ indicators_server <- function(input, output, session, rv, r) {
 
   # ---- length indicators ----
   output$in_gear_ui <- renderUI({
-    selectInput("in_gear", "Gear", choices = r$gears(), width = "260px")
+    selectInput("in_gear", "Gear", choices = c("All gears" = "__all__", setNames(r$gears(), r$gears())))
   })
   output$in_year_ui <- renderUI({
     fit <- r$fit()
     yrs <- tryCatch(dimnames(fit$report$obslen[[1]])$year, error = function(e) NULL)
     req(yrs)
-    selectInput("in_year", "Year", choices = rev(yrs), width = "160px")
+    selectInput("in_year", "Year", choices = c("All years" = "__all__", setNames(rev(yrs), rev(yrs))),
+                selected = yrs[length(yrs)])
   })
 
   thresh <- reactive({
@@ -72,29 +75,43 @@ indicators_server <- function(input, output, session, rv, r) {
     if (is.null(v) || is.na(v) || v <= 0 || v > 1) 0.75 else v
   })
 
+  # all gears in the time series
   output$in_lbispr <- renderPlot({
-    req(input$in_gear)
-    plot_LBIspr(r$fit(), gear = input$in_gear, spr = r$mt(), thresh = thresh())
+    plot_LBIspr(r$fit(), spr = r$mt(), thresh = thresh())
+  })
+
+  # one gear / all gears, one year / all years: years in rows, gears in columns
+  lbip_dims <- reactive({
+    req(input$in_gear, input$in_year)
+    ng <- if (identical(input$in_gear, "__all__")) length(r$gears()) else 1
+    ny <- if (identical(input$in_year, "__all__")) {
+      length(dimnames(r$fit()$report$obslen[[1]])$year)
+    } else 1
+    c(ng, ny)
   })
   output$in_lbip <- renderPlot({
     req(input$in_gear, input$in_year)
-    plot_LBIp(r$fit(), year = as.numeric(input$in_year), gear = input$in_gear,
-              spr = r$mt(), thresh = thresh())
+    gear <- if (identical(input$in_gear, "__all__")) NULL else input$in_gear
+    year <- if (identical(input$in_year, "__all__")) NULL else as.numeric(input$in_year)
+    plot_LBIp(r$fit(), year = year, gear = gear, spr = r$mt(), thresh = thresh())
+  }, height = function() {
+    d <- tryCatch(lbip_dims(), error = function(e) c(1, 1))
+    max(300, min(3000, 200 * d[2] + 100))
   })
 
+  # all gears, one colour per gear
   output$in_lbm <- renderPlot({
-    req(input$in_gear)
     fit <- r$fit()
     ref <- input$lbm_ref %||% "FM"
-    lbm <- LBImean(fit, gear = input$in_gear, ref = ref, spr = r$mt())
+    lbm <- LBImean(fit, ref = ref, spr = r$mt())
     d <- do.call(rbind, lapply(names(lbm), function(g) {
       x <- as.data.frame(lbm[[g]]@index)
       data.frame(year = as.numeric(as.character(x$year)), value = x$data, gear = g)
     }))
-    ggplot(d, aes(year, value)) +
+    ggplot(d, aes(year, value, colour = gear)) +
       geom_hline(yintercept = 1, linetype = 2, colour = "darkgreen") +
       geom_line() + geom_point() +
-      labs(x = "Year", y = "Mean length / reference mean length") +
+      labs(x = "Year", y = "Mean length / reference mean length", colour = NULL) +
       theme_bw()
   })
 }

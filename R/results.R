@@ -70,9 +70,14 @@ results_server <- function(input, output, session, rv, r) {
   output$sel_table <- renderTable({
     fit <- r$fit()
     tryCatch({
-      v <- unlist(selpars_flicc(fit))
-      data.frame(Parameter = names(v), `Fitted value (cm)` = round(as.numeric(v), 2),
-                 check.names = FALSE)
+      sp <- selpars_flicc(fit)
+      do.call(rbind, lapply(names(sp), function(g) {
+        p <- sp[[g]]
+        nm <- dimnames(p)$params
+        v <- as.numeric(p)
+        data.frame(Gear = g, Parameter = nm, Meaning = unname(sel_meaning[nm]),
+                   Value = round(v, ifelse(nm == "h", 2, 1)), stringsAsFactors = FALSE)
+      }))
     }, error = function(e) data.frame(Note = "Fitted selectivity values are not available."))
   })
 

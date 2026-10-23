@@ -282,3 +282,25 @@ summ_table <- function(fits, spr = 40, aic = TRUE) {
   }
   out
 }
+
+# Plain-language meaning of the fitted selectivity parameters
+sel_meaning <- c(
+  SL50 = "Length (cm) at which 50% of the fish that meet the gear are retained",
+  SL95 = "Length (cm) at which 95% are retained",
+  mode = "Best-caught length (cm)",
+  lsd = "Spread on the small-fish side of the mode (cm)",
+  rsd = "Spread on the large-fish side of the mode (cm). A very large value means no dome",
+  sd = "Spread around the mode (cm)",
+  mode1 = "Best-caught length of the first size mode (cm)",
+  sd1 = "Spread of the first size mode (cm)",
+  mode2 = "Best-caught length of the second size mode (cm)",
+  sd2 = "Spread of the second size mode (cm)",
+  lsd2 = "Spread of the second mode, small-fish side (cm)",
+  rsd2 = "Spread of the second mode, large-fish side (cm)",
+  h = "Height of the second mode relative to the first (no unit)")
+
+# Smallest and largest length bin (lower edges) and bin width in the data
+length_range <- function(lfd) {
+  L <- sort(unique(unlist(lapply(lfd, function(q) as.numeric(dimnames(q)$len)))))
+  list(min = min(L), max = max(L), step = if (length(L) > 1) diff(L)[1] else NA)
+}
