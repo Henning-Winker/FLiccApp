@@ -109,7 +109,7 @@ selectivity_server <- function(input, output, session, rv, r) {
       uiOutput("sc_plain"),
       box(width = 12, title = "Fitted selectivity, one colour per shape (main model included)",
           plotOutput("sc_plot", height = 340)),
-      box(width = 12, title = "Comparison of shapes", tableOutput("sc_table"),
+      box(width = 12, title = "Comparison of shapes", tableOutput("sc_table"), dl_btn("dl_sc"),
           p(class = "note", "All shapes use the same data, so AIC can be compared here.")),
       if (!is.null(t$ds)) tagList(
         box(width = 12, title = "Dome-strength check", tableOutput("sc_ds_table")),
@@ -139,6 +139,11 @@ selectivity_server <- function(input, output, session, rv, r) {
     t <- rv$tests$sel; req(t)
     summ_table(c(list(`Main model` = t$main), t$fits), spr = r$mt())
   }, digits = 3)
+
+  csv_dl(output, "dl_sc", function() {
+    t <- rv$tests$sel; req(t)
+    summ_table(c(list(`Main model` = t$main), t$fits), spr = r$mt())
+  }, function() paste0(run_tag(rv), "_selectivity_shapes"))
 
   output$sc_ds_table <- renderTable({
     t <- rv$tests$sel; req(t$ds)

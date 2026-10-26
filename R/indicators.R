@@ -19,25 +19,31 @@ indicators_ui <- function() {
           column(4, uiOutput("in_target")))),
       box(width = 12, title = "Status over time",
         plotOutput("in_lbfao", height = 320),
-        p(class = "note", "SPR divided by the target in each year, shaded by the status zones above."))),
+        p(class = "note", "SPR divided by the target in each year, shaded by the status zones above."),
+        dl_btn("dl_status"))),
     tabPanel("Length indicators",
       box(width = 12, title = "Large-fish indicator",
         p("The proportion of large fish in the catch compared with what is expected at the target SPR. Below 1 means fewer large fish than expected."),
         numericInput("lbi_thresh", "LBI threshold", value = 0.75, min = 0.1, max = 1, step = 0.05, width = "200px"),
         p(class = "note", "This is the default value (0.75) and it can be changed. It sets what counts as a large fish."),
-        plotOutput("in_lbispr", height = 340)),
+        plotOutput("in_lbispr", height = 340),
+        dl_btn("dl_lbispr")),
       box(width = 12, title = "Observed and expected length composition",
         fluidRow(
           column(3, uiOutput("in_gear_ui")),
           column(3, uiOutput("in_year_ui"))),
         p(class = "note", "Choose one gear and one year, one gear across all years, or all gears for one year."),
         plotOutput("in_lbip", height = "auto")),
-      box(width = 12, title = "Mean-length indicator",
-        p("The average length of the catch compared with the average expected at a reference level."),
-        selectInput("lbm_ref", "Reference",
-          choices = c("Fishing at M (F = M)" = "FM", "Fishing at the target SPR" = "spr"), width = "300px"),
-        plotOutput("in_lbm", height = 320),
-        p(class = "note", "The trend over time is more dependable than the level. These indicators use the same fitted model, so they are a cross-check, not independent confirmation.")))
+      box(width = 12, title = "Length indicators from the data alone",
+        p("Indicators of the size structure of the catch, each compared with a reference level. They need only Linf, L50 and M/k from Setup, not the fitted model."),
+        fluidRow(
+          column(4, selectInput("lbe_type", "Plot",
+            choices = c("Traffic lights" = "light", "Trend over time" = "trend", "Relative to reference years" = "relative"))),
+          column(5, uiOutput("lbe_ref_ui")),
+          column(3, br(), checkboxInput("lbe_pool", "Also show the gears pooled", FALSE))),
+        plotOutput("in_lbe", height = 460),
+        dl_btn("dl_lbe", "Download indicator values (CSV)"),
+        p(class = "note", "Traffic lights: green at or above the reference level, orange between the limit and the reference level, red below the limit. Read each gear against its own history: an indicator can describe what the gear catches as much as the state of the stock. Trends are more dependable than the colours.")))
   )
 }
 
@@ -57,6 +63,8 @@ indicators_server <- function(input, output, session, rv, r) {
   output$in_target <- renderUI(stat_box("Target SPR (set in Management)", paste0(r$mt(), "%")))
 
   output$in_lbfao <- renderPlot(plot_lbfao(r$fit(), spr.tgt = r$mt()))
+  csv_dl(output, "dl_status", function() status_df(r$fit(), r$mt()),
+         function() paste0(run_tag(rv), "_status_by_year"))
 
   # ---- length indicators ----
   output$in_gear_ui <- renderUI({
@@ -79,6 +87,8 @@ indicators_server <- function(input, output, session, rv, r) {
   output$in_lbispr <- renderPlot({
     plot_LBIspr(r$fit(), spr = r$mt(), thresh = thresh())
   })
+  csv_dl(output, "dl_lbispr", function() as.data.frame(LBIspr(r$fit(), spr = r$mt(), thresh = thresh())),
+         function() paste0(run_tag(rv), "_LBI_large_fish"))
 
   # one gear / all gears, one year / all years: years in rows, gears in columns
   lbip_dims <- reactive({
@@ -99,19 +109,41 @@ indicators_server <- function(input, output, session, rv, r) {
     max(300, min(3000, 200 * d[2] + 100))
   })
 
-  # all gears, one colour per gear
-  output$in_lbm <- renderPlot({
-    fit <- r$fit()
-    ref <- input$lbm_ref %||% "FM"
-    lbm <- LBImean(fit, ref = ref, spr = r$mt())
-    d <- do.call(rbind, lapply(names(lbm), function(g) {
-      x <- as.data.frame(lbm[[g]]@index)
-      data.frame(year = as.numeric(as.character(x$year)), value = x$data, gear = g)
-    }))
-    ggplot(d, aes(year, value, colour = gear)) +
-      geom_hline(yintercept = 1, linetype = 2, colour = "darkgreen") +
-      geom_line() + geom_point() +
-      labs(x = "Year", y = "Mean length / reference mean length", colour = NULL) +
-      theme_bw()
+  # ---- empirical length indicators (lbi_flicc), computed for the run shown ----
+  fit_years <- reactive({
+    yrs <- tryCatch(as.numeric(dimnames(r$fit()$report$obslen[[1]])$year), error = function(e) NULL)
+    req(yrs)
+    yrs
   })
+
+  output$lbe_ref_ui <- renderUI({
+    if (!identical(input$lbe_type, "relative")) return(NULL)
+    yrs <- fit_years()
+    fluidRow(
+      column(6, numericInput("lbe_from", "Reference years from", value = yrs[1], min = min(yrs), max = max(yrs))),
+      column(6, numericInput("lbe_to", "to", value = yrs[min(3, length(yrs))], min = min(yrs), max = max(yrs))))
+  })
+
+  lbe <- reactive({
+    req(length(rv$runs) > 0)
+    a <- rv$runs[[rv$cur]]$args
+    cbg <- setNames(as.numeric(a$catch_by_gear), names(a$lfd))
+    pool <- isTRUE(input$lbe_pool)
+    args <- list(a$lfd, a$stk@lhpar, pool = pool, catch_by_gear = cbg)
+    if (pool && identical(a$settings$catch_units, "numbers")) args$catch_units <- "numbers"
+    if (identical(input$lbe_type, "relative")) {
+      req(input$lbe_from, input$lbe_to)
+      validate(need(input$lbe_from <= input$lbe_to, "The first reference year must not be after the last."))
+      args$ref_years <- seq(input$lbe_from, input$lbe_to)
+    }
+    do.call(lbi_flicc, args)
+  })
+
+  output$in_lbe <- renderPlot({
+    lb <- lbe()
+    typ <- input$lbe_type %||% "light"
+    if (identical(typ, "light")) plot_lbi(lb) else plot_lbi(lb, type = typ)
+  })
+
+  csv_dl(output, "dl_lbe", function() lbe()$values, function() paste0(run_tag(rv), "_length_indicators"))
 }

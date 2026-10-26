@@ -7,6 +7,7 @@ compare_ui <- function() {
       box(width = 12, title = "Saved runs",
         uiOutput("cmp_empty"),
         tableOutput("cmp_table"),
+        dl_btn("dl_cmp"),
         p(class = "note", "Group: runs with the same letter used the same data and likelihood (same sample size, trim and observation model). AIC and the difference in AIC (dAIC) are only meaningful within a group, and dAIC is measured from the best run in the group. For runs in different groups, compare the SPR instead."),
         fluidRow(
           column(4, uiOutput("cmp_remove_ui")),
@@ -39,7 +40,7 @@ compare_server <- function(input, output, session, rv, r) {
     if (!length(rv$runs)) div(class = "infobox", "Run the model first. Each run is saved here.")
   })
 
-  output$cmp_table <- renderTable({
+  cmp_df <- reactive({
     req(length(rv$runs) > 0)
     fs <- fits_summary(fits_list(), spr = r$mt())
     fsp <- grep("^Fspr", names(fs), value = TRUE)
@@ -67,7 +68,9 @@ compare_server <- function(input, output, session, rv, r) {
       AIC = aic,
       dAIC = ifelse(is.na(daic), "", format(daic)),
       check.names = FALSE, stringsAsFactors = FALSE)
-  }, digits = 3)
+  })
+  output$cmp_table <- renderTable(cmp_df(), digits = 3)
+  csv_dl(output, "dl_cmp", cmp_df, "saved_runs")
 
   output$cmp_remove_ui <- renderUI({
     nm <- run_names()

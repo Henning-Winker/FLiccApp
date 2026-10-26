@@ -93,7 +93,7 @@ diff_text <- function(prev, now) {
   if (!identical(prev$cvl, now$cvl)) out <- c(out, paste("CVL:", now$cvl))
   if (!identical(prev$sigmaF, now$sigmaF)) out <- c(out, paste("F variation:", now$sigmaF))
   if (!identical(prev$units, now$units)) out <- c(out, paste("Catch shares in:", now$units))
-  if (!identical(prev$ess, now$ess)) out <- c(out, if (is.null(now$ess)) "Sample size: raw counts" else paste("Sample size:", now$ess))
+  if (!identical(prev$ess, now$ess)) out <- c(out, ess_text(now$ess))
   if (!identical(prev$trim, now$trim)) out <- c(out, "Trimmed lengths")
   if (!identical(prev$extra, now$extra)) out <- c(out, "Extra options (plus group, robust, tail cut, priors)")
   if (!identical(prev$sel, now$sel)) out <- c(out, "Selectivity shape")
@@ -110,7 +110,8 @@ make_reactives <- function(input, rv) {
   r$lfd <- reactive({ req(rv$long); build_lfd(rv$long) })
 
   r$gears <- reactive({
-    if (is.null(rv$long)) character(0) else sort(unique(as.character(rv$long$qname)))
+    # gears in the order they appear in the data (the order the model uses)
+    if (is.null(rv$long)) character(0) else names(r$lfd())
   })
 
   r$lh <- reactive({
@@ -131,7 +132,7 @@ make_reactives <- function(input, rv) {
     lfd <- r$lfd()
     tr <- rv$trim
     if (!is.null(tr)) lfd <- lfd_trim(lfd, Lmin = tr$Lmin, Lmax = tr$Lmax, verbose = FALSE)
-    if (!is.null(rv$ess_applied)) lfd <- lfdess(lfd, ess.g = rv$ess_applied)
+    if (!is.null(rv$ess_applied)) lfd <- apply_ess(lfd, rv$ess_applied)
     lfd
   })
 
@@ -303,4 +304,67 @@ sel_meaning <- c(
 length_range <- function(lfd) {
   L <- sort(unique(unlist(lapply(lfd, function(q) as.numeric(dimnames(q)$len)))))
   list(min = min(L), max = max(L), step = if (length(L) > 1) diff(L)[1] else NA)
+}
+
+# ---- effective sample size, per gear ------------------------------------------
+
+# ess: named numeric vector, one value per gear. Each gear is rescaled on its own.
+apply_ess <- function(lfd, ess) {
+  out <- lfd
+  for (g in names(lfd)) {
+    v <- if (g %in% names(ess)) ess[[g]] else NA_real_
+    if (is.finite(v)) out[[g]] <- lfdess(lfd, ess.g = v)[[g]]
+  }
+  out
+}
+
+ess_text <- function(e) {
+  if (is.null(e)) "Sample size: raw counts"
+  else paste0("Sample size: ", paste0(names(e), " ", e, collapse = ", "))
+}
+
+# ---- CSV downloads ---------------------------------------------------------------
+
+dl_btn <- function(id, label = "Download CSV") downloadButton(id, label, class = "btn-sm")
+
+# Short tag of the run shown, for file names
+run_tag <- function(rv) {
+  if (length(rv$runs) && rv$cur > 0) gsub("[^A-Za-z0-9]+", "_", rv$runs[[rv$cur]]$name) else "norun"
+}
+
+# Make a download handler. data_fn returns a table; stem is text or a function returning text.
+csv_dl <- function(output, id, data_fn, stem) {
+  output[[id]] <- downloadHandler(
+    filename = function() {
+      st <- if (is.function(stem)) stem() else stem
+      paste0("FLicc_", st, "_", format(Sys.Date(), "%Y%m%d"), ".csv")
+    },
+    content = function(file) {
+      d <- tryCatch(data_fn(), error = function(e) NULL)
+      if (is.null(d) || NROW(d) == 0) d <- data.frame(Note = "No data available for this output.")
+      utils::write.csv(as.data.frame(d), file, row.names = FALSE)
+    })
+}
+
+# SPR by year (with the interval if the package gives one)
+spr_df <- function(fit) {
+  spr <- as.numeric(fit$report$spr)
+  yrs <- tryCatch(as.numeric(fit$tmb_data$year_names), error = function(e) NULL)
+  if (is.null(yrs) || length(yrs) != length(spr)) yrs <- seq_along(spr)
+  d <- data.frame(year = yrs, SPR = spr)
+  ci <- tryCatch(as.data.frame(spr_ci_flicc(fit)), error = function(e) NULL)
+  if (!is.null(ci) && nrow(ci) == nrow(d)) {
+    new <- setdiff(names(ci), names(d))
+    if (length(new)) d <- cbind(d, ci[new])
+  }
+  d
+}
+
+# SPR divided by the target, with the status zone, by year
+status_df <- function(fit, target) {
+  d <- spr_df(fit)[, c("year", "SPR")]
+  d[["SPR / target"]] <- d$SPR / (target / 100)
+  d$Status <- ifelse(d[["SPR / target"]] < 0.8, "Overfished",
+                     ifelse(d[["SPR / target"]] <= 1.2, "Sustainably fished", "Underfished"))
+  d
 }

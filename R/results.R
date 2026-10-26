@@ -17,19 +17,22 @@ results_ui <- function() {
           box(width = 6, title = "Selectivity by gear",
             plotOutput("plot_sel_fit", height = 300),
             p(class = "note", "Share of fish caught at each length."),
-            tableOutput("sel_table")),
+            tableOutput("sel_table"),
+            dl_btn("dl_sel")),
           box(width = 6, title = "Spawning potential ratio (SPR) by year",
             checkboxInput("spr_ref", "Show reference lines (target from Setup, 20% and 10%)", TRUE),
             checkboxInput("spr_ci", "Show 95% interval", TRUE),
             plotOutput("plot_spr_fit", height = 340),
-            p(class = "note", "Spawning output per recruit at each year's fishing level, relative to the unfished stock."))
+            p(class = "note", "Spawning output per recruit at each year's fishing level, relative to the unfished stock."),
+            dl_btn("dl_spr"))
         )
       ),
       tabPanel("Check the fit",
         box(width = 12, title = "Model convergence",
           uiOutput("conv_banner"),
-          tableOutput("conv_table"),
-          p(class = "note", "Overall should read ok. If it does not, do not rely on the results.")),
+          uiOutput("conv_table"),
+          p(class = "note", "Green: ok. Orange: warning, the model nearly converged; treat the results with care. Red: fail; do not use the results."),
+          dl_btn("dl_conv")),
         box(width = 12, title = "Residuals by length and year (3 or more years)",
           checkboxInput("res_coh", "Show year-class growth tracks", TRUE),
           plotOutput("plot_res_bubble", height = 360),
@@ -37,9 +40,10 @@ results_ui <- function() {
         box(width = 12, title = "Residuals by length, by year and gear",
           fluidRow(
             column(5, uiOutput("res_len_years_ui")),
-            column(3, checkboxInput("res_pool", "Pool years", FALSE))),
+            column(3, checkboxInput("res_pool", "Pool selected years", FALSE))),
           plotOutput("plot_res_len", height = 420),
-          p(class = "note", "Bars above zero: more fish than expected at that length."))
+          p(class = "note", "Bars above zero: more fish than expected at that length. Pool selected years sums the residuals of the years chosen above."),
+          dl_btn("dl_resid"))
       )
     )
   )
@@ -67,7 +71,7 @@ results_server <- function(input, output, session, rv, r) {
 
   output$plot_sel_fit <- renderPlot(plot_sel(r$fit()))
 
-  output$sel_table <- renderTable({
+  sel_df <- reactive({
     fit <- r$fit()
     tryCatch({
       sp <- selpars_flicc(fit)
@@ -80,6 +84,9 @@ results_server <- function(input, output, session, rv, r) {
       }))
     }, error = function(e) data.frame(Note = "Fitted selectivity values are not available."))
   })
+  output$sel_table <- renderTable(sel_df())
+  csv_dl(output, "dl_sel", sel_df, function() paste0(run_tag(rv), "_selectivity"))
+  csv_dl(output, "dl_spr", function() spr_df(r$fit()), function() paste0(run_tag(rv), "_SPR_by_year"))
 
   output$plot_spr_fit <- renderPlot({
     fit <- r$fit()
@@ -93,18 +100,52 @@ results_server <- function(input, output, session, rv, r) {
     flicc_convergence(fit)
   })
 
+  overall_tier <- function(cv) tolower(as.character(cv$value[cv$check == "Overall"])[1])
+
+  # colour, icon and background for ok / warning / fail
+  tier_style <- function(t) {
+    if (identical(t, "ok")) list(col = "#1c6b3d", bg = "#eaf6ee", ic = "\u2714")
+    else if (identical(t, "warning")) list(col = "#b36b00", bg = "#fff4e0", ic = "\u26A0")
+    else list(col = "#b3261e", bg = "#fdecea", ic = "\u2716")
+  }
+
   output$conv_banner <- renderUI({
     cv <- conv()
-    tier <- cv$value[cv$check == "Overall"]
-    if (identical(tier, "ok")) div(class = "infobox", "Overall: ok. The model converged.")
-    else div(class = "warnbox", paste0("Overall: ", tier, ". Treat the results with care."))
+    tier <- overall_tier(cv)
+    st <- tier_style(tier)
+    msg <- if (identical(tier, "ok")) "Overall: ok. The model converged."
+           else if (identical(tier, "warning")) "Overall: warning. The model nearly converged. Treat the results with care."
+           else "Overall: fail. The model did not converge. Do not use these results."
+    div(style = paste0("border:1px solid ", st$col, "; background:", st$bg, "; color:", st$col,
+                       "; font-weight:700; padding:10px 12px; border-radius:3px; margin:8px 0; font-size:15px;"),
+        paste(st$ic, msg))
   })
 
-  output$conv_table <- renderTable({
+  # checks that failed are red (fail) or orange (warning); the Overall row takes the colour of the overall result
+  output$conv_table <- renderUI({
+    cv <- conv()
+    tier <- overall_tier(cv)
+    rows <- lapply(seq_len(nrow(cv)), function(i) {
+      chk <- as.character(cv$check[i]); val <- as.character(cv$value[i]); pas <- cv$passed[i]
+      st <- if (identical(chk, "Overall")) tier_style(tier)
+            else if (is.na(pas)) NULL
+            else if (isTRUE(pas)) tier_style("ok")
+            else tier_style(if (identical(tier, "fail")) "fail" else "warning")
+      sty <- if (is.null(st)) "" else paste0("color:", st$col, "; font-weight:700;")
+      tags$tr(
+        tags$td(style = sty, if (!is.null(st)) paste(st$ic, chk) else chk),
+        tags$td(style = sty, val),
+        tags$td(style = sty, if (is.na(pas)) "" else if (isTRUE(pas)) "yes" else "no"))
+    })
+    tags$table(class = "table table-condensed", style = "width:auto; min-width:420px;",
+      tags$thead(tags$tr(tags$th("Check"), tags$th("Value"), tags$th("Passed"))),
+      tags$tbody(rows))
+  })
+  csv_dl(output, "dl_conv", function() {
     cv <- conv()
     data.frame(Check = cv$check, Value = as.character(cv$value),
                Passed = ifelse(is.na(cv$passed), "", ifelse(cv$passed, "yes", "no")))
-  })
+  }, function() paste0(run_tag(rv), "_convergence"))
 
   # ---- residuals (OSA only) ----
   resid_osa <- reactive({
@@ -119,6 +160,8 @@ results_server <- function(input, output, session, rv, r) {
     validate(need(nyr >= 3, "The bubble plot needs 3 or more years of data."))
     plot_resid_bubble(res, fit = fit, cohorts = isTRUE(input$res_coh))
   })
+
+  csv_dl(output, "dl_resid", function() resid_osa(), function() paste0(run_tag(rv), "_residuals"))
 
   output$res_len_years_ui <- renderUI({
     res <- resid_osa()

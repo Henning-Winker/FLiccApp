@@ -6,7 +6,7 @@ test_results_ui <- function(id) {
   tagList(
     uiOutput(paste0(id, "_msg")),
     box(width = 12, title = "Change from the main model", status = "warning",
-        tableOutput(paste0(id, "_table")), uiOutput(paste0(id, "_note"))),
+        tableOutput(paste0(id, "_table")), dl_btn(paste0(id, "_dl")), uiOutput(paste0(id, "_note"))),
     box(width = 12, title = "SPR: main model vs each test", status = "warning",
         plotOutput(paste0(id, "_plot"), height = 340))
   )
@@ -104,6 +104,10 @@ test_server <- function(input, output, session, rv, r) {
       t <- rv$tests[[id]]; req(t)
       summ_table(c(list(`Main model` = t$main), t$fits), spr = r$mt(), aic = aic)
     }, digits = 3)
+    csv_dl(output, paste0(id, "_dl"), function() {
+      t <- rv$tests[[id]]; req(t)
+      summ_table(c(list(`Main model` = t$main), t$fits), spr = r$mt(), aic = aic)
+    }, function() paste0(run_tag(rv), "_", id))
     output[[paste0(id, "_note")]] <- renderUI({
       if (!aic) p(class = "note", "AIC is left out on purpose: these options change the data or the likelihood, so compare the SPR instead.")
       else if (!is.null(note)) p(class = "note", note)

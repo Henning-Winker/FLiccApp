@@ -106,6 +106,7 @@ run_server <- function(input, output, session, rv, r) {
     updateNumericInput(session, "sigmaF", value = s$sigmaF)
     updateSelectInput(session, "units", selected = s$units)
     rv$ess_applied <- s$ess
+    if (!is.null(s$ess)) for (i in seq_along(s$ess)) updateNumericInput(session, paste0("ess_", i), value = s$ess[[i]])
     rv$trim <- s$trim
     rv$extra <- s$extra
     for (i in seq_along(s$sel)) {

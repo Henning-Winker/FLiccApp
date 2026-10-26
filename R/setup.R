@@ -52,8 +52,7 @@ setup_ui <- function() {
         box(width = 12, title = "Management target",
           numericInput("target", "Target SPR (%)", value = 40, min = 1, max = 100, width = "160px"),
           actionButton("target_reset", "Reset to 40%"),
-          p(class = "note", "40% is the standard starting point. This is the starting value: the Management step begins with it and has its own copy to explore. It does not affect the model fit, so no re-run is needed."),
-          div(class = "formatbox", tags$strong("Why 40%?"), " [Reference needed]")
+          p(class = "note", "40% is the standard starting point. This is the starting value: the Management step begins with it and has its own copy to explore. It does not affect the model fit, so no re-run is needed.")
         )
       ),
       tabPanel("Model options",
@@ -98,7 +97,8 @@ setup_server <- function(input, output, session, rv, r) {
     g <- r$gears()
     validate(need(length(g) > 0, "Load data first (Data tab)."))
     ex <- identical(rv$source, "example")
-    defs <- if (ex && length(g) == 2) c(70, 30) else rep(NA_real_, length(g))
+    # example data: trawl 95%, gillnet 5%. Own data: blank.
+    defs <- if (ex) ifelse(g == "Trawl", 95, ifelse(g == "Gillnet", 5, NA_real_)) else rep(NA_real_, length(g))
     lapply(seq_along(g), function(i) {
       fluidRow(
         column(6, selectInput(paste0("sel_", i), paste0(g[i], " *  selectivity shape"),

@@ -4,29 +4,25 @@ explore_ui <- function() {
   tabsetPanel(
     id = "explore_tabs",
 
-    tabPanel("Raw data",
-      box(width = 12, title = "Observed length-frequency data",
-        plotOutput("plot_raw", height = 460),
-        p(class = "note", "Number of fish measured at each length, by gear and year."))),
+    tabPanel("Length Data",
+      box(width = 12, title = "Are the length distributions consistent?",
+        plotOutput("plot_rel", height = 460),
+        p(class = "note", "Each year is scaled to its highest bar, so the shapes can be compared whatever the sample size."))),
 
     tabPanel("Sample size",
       box(width = 12, title = "Samples by gear and year",
         uiOutput("data_warn"),
         plotOutput("plot_n", height = 360),
-        p(class = "note", "Number of fish and number of length bins with fish, for each gear and year.")),
+        p(class = "note", "Number of fish and number of length bins with fish, for each gear and year."),
+        dl_btn("dl_samples")),
       box(width = 12, title = "Effective sample size",
-        p("Rescales each gear-year to this total and keeps the proportions. Your data file is not changed. The model then gives every gear-year the weight of this many fish, whatever the real count."),
-        numericInput("ess", "Effective sample size per gear-year", value = 500, min = 10, step = 50, width = "260px"),
-        p(class = "note", "500 is the default value. Press Apply to use it in the model."),
+        p("By default the model uses your raw counts. To change this, enter an effective sample size for each gear and press Apply. Each year of that gear is rescaled to this total and the proportions are kept. Your data file is not changed."),
+        p(class = "note", "Suggested: with the default settings (Dirichlet-multinomial, saturating weighting), keep the raw counts or use at least 500 per gear-year. With the multinomial model, or Dirichlet-multinomial with fixed weighting, about 150 to 200 per gear-year."),
+        uiOutput("ess_inputs"),
         uiOutput("ess_warn"),
         actionButton("ess_apply", "Apply to model data"),
         actionButton("ess_reset", "Use raw counts"),
         textOutput("ess_status"))),
-
-    tabPanel("Consistency",
-      box(width = 12, title = "Are the length distributions consistent?",
-        plotOutput("plot_rel", height = 420),
-        p(class = "note", "Each year scaled to its highest bar."))),
 
     tabPanel("Largest fish",
       box(width = 12, title = "Largest fish compared with Linf",
@@ -34,6 +30,7 @@ explore_ui <- function() {
         numericInput("linf_test", "Linf to test (cm)", value = 55.7, width = "200px"),
         uiOutput("linf_warn"),
         tableOutput("largest_table"),
+        dl_btn("dl_largest"),
         p(class = "note", "Share of the sampled fish near or beyond Linf, by gear.")),
       box(width = 12, title = "Trim the lengths shown",
         p("Set a smallest and a largest length to look at a subset of the data."),
@@ -82,8 +79,8 @@ explore_server <- function(input, output, session, rv, r) {
 
   need_data <- function() validate(need(!is.null(rv$long), "Load data in Setup first."))
 
-  # ---- Raw data ----
-  output$plot_raw <- renderPlot({ need_data(); plot_lfd(r$lfd()) })
+  # ---- Length Data ----
+  output$plot_rel <- renderPlot({ need_data(); plot_lfd(r$lfd(), type = "relmax") })
 
   # ---- Sample size ----
   output$data_warn <- renderUI({
@@ -93,24 +90,48 @@ explore_server <- function(input, output, session, rv, r) {
     div(class = "warnbox", tags$strong("Check the samples. "), "You can still run the model.",
         tags$ul(lapply(w, tags$li)))
   })
-  output$plot_n <- renderPlot({ need_data(); plot_lfdn(r$lfd(), ess = rv$ess_applied) })
+  # the sample-size plot shows one reference level, so only when every gear has the same value
+  ess_for_plot <- function(e) if (is.null(e) || length(unique(e)) != 1) NULL else unname(e[1])
+  output$plot_n <- renderPlot({ need_data(); plot_lfdn(r$lfd(), ess = ess_for_plot(rv$ess_applied)) })
+
+  # one box per gear, in data order
+  output$ess_inputs <- renderUI({
+    g <- r$gears()
+    validate(need(length(g) > 0, "Load data in Setup first."))
+    fluidRow(lapply(seq_along(g), function(i)
+      column(3, numericInput(paste0("ess_", i), paste0(g[i], ": effective sample size"),
+                             value = isolate(input[[paste0("ess_", i)]]) %||% 500, min = 10, step = 50))))
+  })
+  outputOptions(output, "ess_inputs", suspendWhenHidden = FALSE)
+
+  ess_typed <- reactive({
+    g <- r$gears()
+    setNames(vapply(seq_along(g), function(i) as.numeric(input[[paste0("ess_", i)]] %||% NA_real_), numeric(1)), g)
+  })
 
   output$ess_warn <- renderUI({
-    if (identical(input$obs, "mn") && isTRUE((input$ess %||% 0) > 200))
-      div(class = "warnbox", "With the multinomial model, 150 to 200 is advised.")
+    v <- ess_typed()
+    if (!length(v) || anyNA(v)) return(NULL)
+    if ((identical(input$obs, "mn") || identical(input$dm_theta, "fixed")) && any(v > 200))
+      div(class = "warnbox", "With the multinomial model or fixed weighting, 150 to 200 per gear-year is suggested.")
+    else if (identical(input$obs, "dm") && !identical(input$dm_theta, "fixed") && any(v < 500))
+      div(class = "warnbox", "With the default settings, raw counts or at least 500 per gear-year are suggested.")
   })
   observeEvent(input$ess_apply, {
-    req(input$ess > 0)
-    rv$ess_applied <- input$ess
+    v <- ess_typed()
+    if (!length(v) || anyNA(v) || any(v <= 0)) {
+      showNotification("Enter a sample size above 0 for every gear.", type = "warning"); return()
+    }
+    rv$ess_applied <- v
   })
   observeEvent(input$ess_reset, rv$ess_applied <- NULL)
   output$ess_status <- renderText({
-    if (is.null(rv$ess_applied)) "The model uses the raw counts."
-    else paste0("The model uses an effective sample size of ", rv$ess_applied, " per gear-year.")
+    e <- rv$ess_applied
+    if (is.null(e)) "The model uses the raw counts."
+    else paste0("The model uses an effective sample size of ", paste0(names(e), " ", e, collapse = ", "), " per year.")
   })
 
-  # ---- Consistency ----
-  output$plot_rel <- renderPlot({ need_data(); plot_lfd(r$lfd(), type = "relmax") })
+  csv_dl(output, "dl_samples", function() sample_table(r$lfd()), "samples_by_gear_year")
 
   # ---- Largest fish ----
   observeEvent(input$lh_linf, updateNumericInput(session, "linf_test", value = input$lh_linf))
@@ -120,6 +141,8 @@ explore_server <- function(input, output, session, rv, r) {
     req(input$linf_test)
     largest_fish_table(r$lfd(), input$linf_test)
   })
+
+  csv_dl(output, "dl_largest", function() largest_fish_table(r$lfd(), input$linf_test), "largest_fish")
 
   output$linf_warn <- renderUI({
     need_data()

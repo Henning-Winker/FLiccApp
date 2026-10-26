@@ -16,8 +16,10 @@ management_ui <- function() {
       fluidRow(
         column(3, uiOutput("mg_f")), column(3, uiOutput("mg_spr")),
         column(3, uiOutput("mg_fstar")), column(3, uiOutput("mg_ratio"))),
+      div(style = "margin:-4px 0 10px 0;", dl_btn("dl_mg_summary", "Download these numbers (CSV)")),
       box(width = 12, title = "Equilibrium reference points",
         tableOutput("mg_table"),
+        dl_btn("dl_mg_ref"),
         p(class = "note", "Fcur/Fspr is the same ratio as F/F*. Yield and biomass values depend on steepness; SPR and F/F* do not.")),
       box(width = 12, title = "Equilibrium yield, biomass and SPR against F",
         plotOutput("mg_eq", height = 420),
@@ -75,14 +77,23 @@ management_server <- function(input, output, session, rv, r) {
              round(as.numeric(fcur_flicc(r$fit()))[1] / fstar(), 2))
   })
 
-  output$mg_table <- renderTable({
+  ref_df <- reactive({
     rp <- attr(eqstk(), "refpts")
     v <- as.numeric(rp)
     names(v) <- dimnames(rp)$params
     data.frame(Fcur = v[["Fcur"]], Fspr = v[["Fspr"]], `Fcur/Fspr` = v[["Fcur"]] / v[["Fspr"]],
                Ycur = v[["Ycur"]], SSBcur = v[["SSBcur"]], SPRcur = v[["SPRcur"]], SPR0 = v[["SPR0"]],
                check.names = FALSE)
-  }, digits = 3)
+  })
+  output$mg_table <- renderTable(ref_df(), digits = 3)
+  csv_dl(output, "dl_mg_ref", function() cbind(Target_SPR_percent = r$mt(), Steepness = r$steep(), ref_df()),
+         function() paste0(run_tag(rv), "_reference_points"))
+  csv_dl(output, "dl_mg_summary", function() {
+    fc <- as.numeric(fcur_flicc(r$fit()))[1]
+    data.frame(Measure = c("Current fishing mortality (per year)", "Current SPR",
+                           "Target SPR (%)", paste0("F giving SPR ", r$mt(), "% (F*)"), "Current F / F*"),
+               Value = c(fc, as.numeric(sprcur_flicc(r$fit()))[1], r$mt(), fstar(), fc / fstar()))
+  }, function() paste0(run_tag(rv), "_management_summary"))
 
   output$mg_eq <- renderPlot(plot_eqcurves(eqstk(), reflines = c(r$mt() / 100, 0.2, 0.1), s = r$steep()))
 
