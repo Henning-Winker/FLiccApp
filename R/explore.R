@@ -27,7 +27,7 @@ explore_ui <- function() {
     tabPanel("Largest fish",
       box(width = 12, title = "Largest fish compared with Linf",
         p("Try other Linf values here to see how the shares change. This does not change the value used in the model."),
-        numericInput("linf_test", "Linf to test (cm)", value = 55.7, width = "200px"),
+        numericInput("linf_test", "Linf to test (cm)", value = NA, width = "200px"),
         uiOutput("linf_warn"),
         tableOutput("largest_table"),
         dl_btn("dl_largest"),

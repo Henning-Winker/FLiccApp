@@ -8,7 +8,7 @@ compare_ui <- function() {
         uiOutput("cmp_empty"),
         tableOutput("cmp_table"),
         dl_btn("dl_cmp"),
-        p(class = "note", "Group: runs with the same letter used the same data and likelihood (same sample size, trim and observation model). AIC and the difference in AIC (dAIC) are only meaningful within a group, and dAIC is measured from the best run in the group. For runs in different groups, compare the SPR instead."),
+        p(class = "note", "Group: runs with the same letter used the same data and likelihood (same sample size, trim, observation model, sample-size weighting, and plus group, tail cut or robust options). AIC and the difference in AIC (dAIC) are only meaningful within a group, and dAIC is measured from the best run in the group. For runs in different groups, compare the SPR instead."),
         fluidRow(
           column(4, uiOutput("cmp_remove_ui")),
           column(2, br(), actionButton("cmp_remove", "Remove run")),
@@ -21,7 +21,18 @@ compare_ui <- function() {
         checkboxInput("cmp_ref", "Show reference lines", TRUE)),
       fluidRow(
         box(width = 6, title = "SPR for the selected runs", plotOutput("cmp_spr", height = 340)),
-        box(width = 6, title = "Selectivity for the selected runs", plotOutput("cmp_sel", height = 340))))
+        box(width = 6, title = "Selectivity for the selected runs", plotOutput("cmp_sel", height = 340)))),
+    tabPanel("Combine runs",
+      uiOutput("ens_empty"),
+      box(width = 12, title = "Combine runs into one estimate",
+        p("Combines the runs you pick into one SPR estimate with a single interval. The interval includes the spread between the runs as well as the uncertainty within each run. Only runs that converged are offered."),
+        uiOutput("ens_pick_ui"),
+        radioButtons("ens_w", "Weights", inline = TRUE,
+          choices = c("Equal weights (default)" = "equal", "Akaike (AIC) weights, as a check" = "aic")),
+        uiOutput("ens_w_note"),
+        actionButton("ens_run", "Combine selected runs"),
+        p(class = "note", "Equal weights treat the runs as assumptions the data cannot decide between (for example a dome, Linf or CVL). AIC weights let the data decide, and are only valid for runs with the same data and likelihood (the same Group letter in Saved runs). With large samples one run can take almost all the weight, which is then close to choosing a single model.")),
+      uiOutput("ens_out"))
   )
 }
 
@@ -37,7 +48,7 @@ compare_server <- function(input, output, session, rv, r) {
   }
 
   output$cmp_empty <- renderUI({
-    if (!length(rv$runs)) div(class = "infobox", "Run the model first. Each run is saved here.")
+    step_empty(rv, "Run the model first. Each run is saved here.")
   })
 
   cmp_df <- reactive({
@@ -48,7 +59,7 @@ compare_server <- function(input, output, session, rv, r) {
     fsp <- setdiff(fsp, fsp_ratio)
 
     # runs that used the same data and likelihood share a group letter
-    keys <- vapply(rv$runs, function(x) paste(deparse(x$snap$ess), deparse(x$snap$trim), x$snap$obs), character(1))
+    keys <- vapply(rv$runs, run_group_key, character(1))
     grp <- match(keys, unique(keys))
     aic <- fs$AIC
     daic <- rep(NA_real_, length(aic))
@@ -111,4 +122,118 @@ compare_server <- function(input, output, session, rv, r) {
     req(length(rv$runs) > 0, length(input$cmp_runs) > 0)
     plot_compare_sel(fits_list(input$cmp_runs))
   })
+
+  # ---- Combine runs (ensemble) ----
+  output$ens_empty <- renderUI(step_empty(rv, "Run the model first. Each run is saved in Saved runs, and you can combine two or more of them here."))
+
+  # names of the runs that converged
+  ok_names <- reactive({
+    req(length(rv$runs) > 0)
+    fs <- tryCatch(fits_summary(fits_list(), spr = r$mt()), error = function(e) NULL)
+    if (is.null(fs)) return(character(0))
+    run_names()[fs$conv == "ok"]
+  })
+
+  output$ens_pick_ui <- renderUI({
+    req(length(rv$runs) > 0)
+    nm <- ok_names()
+    if (length(nm) < length(rv$runs))
+      note <- p(class = "note", paste0("Not offered because they did not converge: ",
+                paste(setdiff(run_names(), nm), collapse = ", "), "."))
+    else note <- NULL
+    keep <- isolate(input$ens_runs)
+    tagList(
+      checkboxGroupInput("ens_runs", "Runs to combine", choices = nm,
+                         selected = if (is.null(keep)) nm else intersect(keep, nm), inline = TRUE),
+      note)
+  })
+
+  # the weights note: AIC weights need runs from one group
+  same_group <- reactive({
+    sel <- input$ens_runs
+    if (length(sel) < 2) return(TRUE)
+    ks <- vapply(rv$runs[match(sel, run_names())], run_group_key, character(1))
+    length(unique(ks)) == 1
+  })
+  output$ens_w_note <- renderUI({
+    if (identical(input$ens_w, "aic") && !same_group())
+      div(class = "warnbox", "The runs you picked did not use the same data and likelihood (see Group in Saved runs), so AIC weights are not valid. Pick runs from one group, or use equal weights.")
+  })
+
+  observeEvent(input$ens_run, {
+    if (!exists("ensemble_flicc", mode = "function")) {
+      showNotification("This needs a newer FLicc package that includes ensemble_flicc(). Update FLicc from GitHub.", type = "error", duration = 12)
+      return()
+    }
+    sel <- input$ens_runs
+    if (length(sel) < 2) {
+      showNotification("Pick at least two runs to combine.", type = "warning"); return()
+    }
+    w <- input$ens_w %||% "equal"
+    if (identical(w, "aic") && !same_group()) {
+      showNotification("AIC weights need runs with the same data and likelihood. Pick runs from one group, or use equal weights.", type = "warning", duration = 10)
+      return()
+    }
+    ens <- tryCatch(ensemble_flicc(fits_list(sel), weights = w), error = function(e) e)
+    if (inherits(ens, "error")) {
+      showNotification(paste("The runs could not be combined:", conditionMessage(ens)), type = "error", duration = 12)
+      return()
+    }
+    rv$ens <- list(ens = ens, weights = w, runs = sel)
+  })
+
+  ens_members <- reactive({
+    e <- rv$ens; req(e)
+    m <- as.data.frame(e$ens$members)
+    keep <- c(name = "Run", weight = "Weight", AIC = "AIC", dAIC = "dAIC",
+              SPR_last = "Last-year SPR", se_log_last = "SE of log SPR")
+    if (!identical(e$weights, "aic")) keep <- keep[!(names(keep) %in% c("AIC", "dAIC"))]
+    keep <- keep[names(keep) %in% names(m)]
+    out <- m[, names(keep), drop = FALSE]
+    names(out) <- unname(keep)
+    out
+  })
+  ens_years <- reactive({
+    e <- rv$ens; req(e)
+    t <- as.data.frame(e$ens$table)
+    keep <- c(year = "Year", spr = "SPR", lwr = "Lower 95%", upr = "Upper 95%",
+              sd_within = "Spread within runs (SD)", sd_between = "Spread between runs (SD)")
+    keep <- keep[names(keep) %in% names(t)]
+    out <- t[, names(keep), drop = FALSE]
+    names(out) <- unname(keep)
+    out
+  })
+
+  output$ens_out <- renderUI({
+    e <- rv$ens
+    if (is.null(e)) return(NULL)
+    m <- as.data.frame(e$ens$members)
+    t <- as.data.frame(e$ens$table)
+    msg <- NULL
+    if (identical(e$weights, "aic") && "weight" %in% names(m) && max(m$weight, na.rm = TRUE) > 0.9)
+      msg <- div(class = "warnbox", paste0(m$name[which.max(m$weight)], " takes ",
+        round(100 * max(m$weight, na.rm = TRUE)), "% of the weight, so this is close to choosing one run rather than combining several. Use it as a check, and rely on equal weights for the combined estimate."))
+    else if (all(c("sd_within", "sd_between") %in% names(t)) && isTRUE(tail(t$sd_between, 1) > tail(t$sd_within, 1)))
+      msg <- div(class = "infobox", "The runs disagree more than each run is uncertain. In the last year the choice of assumptions matters more than the noise in the data.")
+    tagList(
+      msg,
+      box(width = 12, title = "Combined SPR",
+        p(class = "note", paste0("Combined from: ", paste(e$runs, collapse = ", "), ". Weights: ",
+          if (identical(e$weights, "aic")) "AIC" else "equal", ".")),
+        plotOutput("ens_plot", height = 380),
+        p(class = "note", "Each run is shown with its interval, and the combined estimate with its wider interval.")),
+      fluidRow(
+        box(width = 6, title = "Runs and weights", tableOutput("ens_members"), dl_btn("dl_ens_members")),
+        box(width = 6, title = "Combined SPR by year", tableOutput("ens_table"), dl_btn("dl_ens_table"))))
+  })
+
+  output$ens_plot <- renderPlot({
+    e <- rv$ens; req(e)
+    validate(need(exists("plot_ensemble_flicc", mode = "function"), "This needs a newer FLicc package that includes plot_ensemble_flicc()."))
+    plot_ensemble_flicc(e$ens)
+  })
+  output$ens_members <- renderTable(ens_members(), digits = 3)
+  output$ens_table <- renderTable({ d <- ens_years(); d$Year <- as.character(d$Year); d }, digits = 3)
+  csv_dl(output, "dl_ens_members", ens_members, "combined_runs_weights")
+  csv_dl(output, "dl_ens_table", ens_years, "combined_runs_spr")
 }

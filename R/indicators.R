@@ -50,7 +50,7 @@ indicators_ui <- function() {
 indicators_server <- function(input, output, session, rv, r) {
 
   output$in_empty <- renderUI({
-    if (!length(rv$runs)) div(class = "infobox", "Run the model first, using the Run model button in the left panel.")
+    step_empty(rv)
   })
 
   ratio <- reactive(as.numeric(sprcur_flicc(r$fit()))[1] / (r$mt() / 100))

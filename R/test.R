@@ -79,14 +79,39 @@ test_ui <- function() {
                    choices = c("gtg + multinomial" = "gtg|mn", "gtg + Dirichlet-multinomial" = "gtg|dm",
                                "gtg + negative binomial" = "gtg|nb", "gamma + negative binomial" = "gamma|nb"))),
                  column(4, br(), actionButton("t_mod_apply", "Apply to Setup")))),
-      test_results_ui("t_mod"))
+      test_results_ui("t_mod")),
+
+    tabPanel("Combine gears",
+      box(width = 12, title = "What if the gears were one fleet?",
+        p("Joins the length data of all gears into one composition, with each gear weighted, and fits it as a single fleet. The result is compared with the main model, which keeps the gears separate. This shows how much the answer depends on treating the gears separately."),
+        uiOutput("t_cg_gate"),
+        radioButtons("t_cg_w", "Weight each gear by", inline = TRUE,
+          choices = c("Catch share (from Setup)" = "catch", "Share of fish measured" = "measured")),
+        p(class = "note", "Catch share is the usual choice. Share of fish measured lets the gear with the most samples count most, which can understate the other gears. Use it to see how large that effect is."),
+        checkboxGroupInput("t_cg_sel", "Selectivity shapes to try for the merged fleet", inline = TRUE,
+          choices = c("S-shaped (logistic)" = "logistic", "Two size modes" = "binormal",
+                      "Two size modes, second one a dome" = "bidsnormal", "Two size modes, second one flat" = "bidsnormal_flat"),
+          selected = c("logistic", "binormal", "bidsnormal", "bidsnormal_flat")),
+        actionButton("t_cg_run", "Run comparison"),
+        textOutput("t_cg_weights"),
+        div(class = "warnbox", tags$strong("Read before using the result. "),
+          tags$ul(
+            tags$li("The merged fleet uses the life-history values and model settings of the run shown. Check how those choices affect it."),
+            tags$li("Pooling assumes each gear's sample represents its catch. Where the catch shares are known, the main model is preferable because it keeps the selectivity of each gear."),
+            tags$li("With one fleet, the shape chosen for the large-fish mode decides how much of the decline is read as fishing, so SPR can differ a lot between shapes."),
+            tags$li("AIC is not shown: the merged data differ from the main model's data, so the values cannot be compared.")))),
+      fluidRow(
+        box(width = 6, title = "Merged length composition", status = "warning", plotOutput("t_cg_comp", height = 320),
+            p(class = "note", "Two humps often mean two gears catching different sizes of fish.")),
+        box(width = 6, title = "Fitted selectivity of the merged fleet", status = "warning", plotOutput("t_cg_sel_plot", height = 320))),
+      test_results_ui("t_cg"))
   )
 }
 
 test_server <- function(input, output, session, rv, r) {
 
   output$t_empty <- renderUI({
-    if (!length(rv$runs)) div(class = "infobox", "Run the model first, using the Run model button in the left panel.")
+    step_empty(rv)
   })
 
   need_run <- function() {
@@ -122,6 +147,7 @@ test_server <- function(input, output, session, rv, r) {
   wire("t_f", TRUE, "The fixed values and the random-effects option use the same data, so AIC can be compared.")
   wire("t_pri", FALSE)
   wire("t_mod", FALSE)
+  wire("t_cg", FALSE)
 
   parse_nums <- function(txt) {
     v <- suppressWarnings(as.numeric(strsplit(trimws(txt %||% ""), "[,; ]+")[[1]]))
@@ -246,5 +272,82 @@ test_server <- function(input, output, session, rv, r) {
     parts <- strsplit(input$t_mod_apply_to, "|", fixed = TRUE)[[1]]
     updateSelectInput(session, "pop", selected = parts[1])
     updateSelectInput(session, "obs", selected = parts[2])
+  })
+
+  # ---- Combine gears ----
+  output$t_cg_gate <- renderUI({
+    if (is.null(rv$long) || !length(rv$runs)) return(step_empty(rv))
+    if (length(rv$runs[[rv$cur]]$args$sel_fun) < 2)
+      div(class = "infobox", "This tool needs two or more gears. The run shown has only one.")
+  })
+
+  observeEvent(input$t_cg_run, {
+    if (!need_run()) return()
+    run <- rv$runs[[rv$cur]]
+    lfd <- run$args$lfd
+    g <- names(lfd)
+    if (length(g) < 2) {
+      showNotification("This tool needs two or more gears.", type = "warning"); return()
+    }
+    if (!exists("combine_lfd", mode = "function")) {
+      showNotification("This needs a newer FLicc package that includes combine_lfd(). Update FLicc from GitHub.", type = "error", duration = 12)
+      return()
+    }
+    pick <- input$t_cg_sel
+    if (!length(pick)) { showNotification("Tick at least one selectivity shape.", type = "warning"); return() }
+
+    # weights: catch share of the main run, or share of the fish measured
+    w <- if (identical(input$t_cg_w, "measured")) {
+      n <- vapply(g, function(x) sum(lfd[[x]]@.Data, na.rm = TRUE), numeric(1))
+      as.numeric(n / sum(n))
+    } else as.numeric(run$args$catch_by_gear)
+    lhpar <- run$args$stk@lhpar
+
+    cargs <- list(lfd, catch_by_gear = w, lhpar = lhpar, ess.n = 500)
+    if ("catch_units" %in% names(formals(combine_lfd)) && !is.null(run$args$settings$catch_units))
+      cargs$catch_units <- run$args$settings$catch_units
+    lfd_fleet <- tryCatch(do.call(combine_lfd, cargs), error = function(e) e)
+    if (inherits(lfd_fleet, "error")) {
+      showNotification(paste("The gears could not be combined:", conditionMessage(lfd_fleet)), type = "error", duration = 12)
+      return()
+    }
+    stk_fleet <- stocklen(lfd_fleet, lhpar, m_model = run$snap$mm)
+    # the merged composition is rescaled to a fixed sample size, so the precision is fixed too
+    settings <- modifyList(run$args$settings, list(obs_model = "dm", dm_theta = "fixed"))
+    funs <- c(logistic = "logistic", binormal = "binormal", bidsnormal = "bidsnormal", bidsnormal_flat = "bidsnormal")
+    labs <- c(logistic = "Merged fleet: S-shaped", binormal = "Merged fleet: two size modes",
+              bidsnormal = "Merged fleet: second mode a dome", bidsnormal_flat = "Merged fleet: second mode flat")
+    fits <- list(); errs <- character(0)
+    withProgress(message = "Fitting the merged fleet.", value = 0, {
+      for (p in pick) {
+        fa <- list(lfd_fleet, stk_fleet, sel_fun = funs[[p]], catch_by_gear = 1,
+                   settings = settings, n_restart = 5, verbose = FALSE)
+        if (identical(p, "bidsnormal_flat"))
+          fa$sel_fixed <- setNames(list(list(rsd2 = 1000)), names(lfd_fleet)[1])
+        res <- tryCatch(suppressWarnings(do.call(fiticc, fa)), error = function(e) e)
+        incProgress(1 / length(pick))
+        if (inherits(res, "error")) errs[labs[[p]]] <- conditionMessage(res) else fits[[labs[[p]]]] <- res
+      }
+    })
+    rv$tests$t_cg <- list(main = run$fit, run = run$name, fits = fits, errs = errs,
+                          lfd_fleet = lfd_fleet,
+                          weights = setNames(round(100 * w, 1), g),
+                          by = if (identical(input$t_cg_w, "measured")) "share of fish measured" else "catch share")
+  })
+
+  output$t_cg_weights <- renderText({
+    t <- rv$tests$t_cg
+    if (is.null(t)) return("")
+    paste0("Weights used (", t$by, "): ", paste0(names(t$weights), " ", t$weights, "%", collapse = ", "), ".")
+  })
+  output$t_cg_comp <- renderPlot({
+    t <- rv$tests$t_cg
+    validate(need(!is.null(t), "Run the comparison to see the merged composition."))
+    plot_lfd(t$lfd_fleet)
+  })
+  output$t_cg_sel_plot <- renderPlot({
+    t <- rv$tests$t_cg
+    validate(need(!is.null(t) && length(t$fits) > 0, "Run the comparison to see the fitted selectivity."))
+    plot_compare_sel(t$fits)
   })
 }

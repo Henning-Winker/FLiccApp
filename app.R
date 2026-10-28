@@ -20,7 +20,8 @@ server <- function(input, output, session) {
   rv <- reactiveValues(long = NULL, source = "none", file_name = "",
                        runs = list(), cur = 0,
                        ess_applied = NULL, trim = NULL, miss = NULL, mt_edited = FALSE,
-                       tests = list(), extra = NULL, loaded_run = NULL)
+                       tests = list(), extra = NULL, loaded_run = NULL,
+                       ens = NULL, fleet = NULL)
 
   # r holds the reactive objects (lfd, life history, snapshot, ...) used by several steps
   r <- make_reactives(input, rv)

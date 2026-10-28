@@ -2,9 +2,7 @@
 
 data_server <- function(input, output, session, rv, r) {
 
-  # The app starts with the example data loaded
-  rv$long <- example_long()
-  rv$source <- "example"
+  # The app starts with no data loaded: tick "Use example data" or upload a file in Setup
 
   lh_example <- c(55.7, 0.08, 0.162, 31.1859, 4.721956e-06, 3.146168)
   lh_ids <- c("lh_linf", "lh_k", "lh_M", "lh_L50", "lh_a", "lh_b")
@@ -21,6 +19,7 @@ data_server <- function(input, output, session, rv, r) {
     updateNumericInput(session, "sigmaF", value = 0.3)
     updateSelectInput(session, "units", selected = "weight")
     updateNumericInput(session, "target", value = 40)
+    updateNumericInput(session, "linf_test", value = vals[1])
     updateTextInput(session, "run_name", value = "")
     rv$runs <- list()
     rv$cur <- 0
@@ -29,6 +28,8 @@ data_server <- function(input, output, session, rv, r) {
     rv$trim <- NULL
     rv$miss <- NULL
     rv$tests <- list()
+    rv$ens <- NULL
+    rv$fleet <- NULL
     rv$extra <- NULL
     rv$loaded_run <- NULL
     for (i in 1:10) updateNumericInput(session, paste0("ess_", i), value = 500)
@@ -63,11 +64,13 @@ data_server <- function(input, output, session, rv, r) {
     }
   }, ignoreInit = TRUE)
 
+  # Start over goes back to how the app opens: no data loaded
   observeEvent(input$start_over, {
-    rv$long <- example_long()
-    rv$source <- "example"
-    updateCheckboxInput(session, "use_example", value = TRUE)
-    reset_settings(example = TRUE)
+    rv$long <- NULL
+    rv$source <- "none"
+    rv$file_name <- ""
+    updateCheckboxInput(session, "use_example", value = FALSE)
+    reset_settings(example = FALSE)
   })
 
   output$data_label <- renderText({

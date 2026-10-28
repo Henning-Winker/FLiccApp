@@ -8,7 +8,7 @@ setup_ui <- function() {
       tabPanel("Data",
         box(width = 12, title = "Length-frequency data",
           fileInput("file", "Upload length-frequency data (.csv) *", accept = ".csv"),
-          checkboxInput("use_example", "Use example data (alfonsino)", value = TRUE),
+          checkboxInput("use_example", "Use example data (alfonsino)", value = FALSE),
           textOutput("data_label"),
           uiOutput("data_preview"),
           div(class = "formatbox", tags$strong("Notes about data format"), tags$br(),
@@ -17,14 +17,14 @@ setup_ui <- function() {
       ),
       tabPanel("Life history",
         box(width = 12, title = "Biological parameters",
-          p(class = "note", "Fields marked * are required. The values shown are the alfonsino example."),
+          p(class = "note", "Fields marked * are required. Ticking Use example data on the Data tab fills in the alfonsino values."),
           fluidRow(
-            column(2, numericInput("lh_linf", "Linf (cm) *", value = 55.7)),
-            column(2, numericInput("lh_k", "k (per year) *", value = 0.08)),
-            column(2, numericInput("lh_M", "M (per year) *", value = 0.162)),
-            column(2, numericInput("lh_L50", "L50 (cm) *", value = 31.1859)),
-            column(2, numericInput("lh_a", "a (weight-length) *", value = 4.721956e-06)),
-            column(2, numericInput("lh_b", "b (weight-length) *", value = 3.146168))
+            column(2, numericInput("lh_linf", "Linf (cm) *", value = NA)),
+            column(2, numericInput("lh_k", "k (per year) *", value = NA)),
+            column(2, numericInput("lh_M", "M (per year) *", value = NA)),
+            column(2, numericInput("lh_L50", "L50 (cm) *", value = NA)),
+            column(2, numericInput("lh_a", "a (weight-length) *", value = NA)),
+            column(2, numericInput("lh_b", "b (weight-length) *", value = NA))
           ),
           uiOutput("lh_warn")
         ),
@@ -83,14 +83,15 @@ setup_server <- function(input, output, session, rv, r) {
 
   # ---- life history ----
   output$lh_warn <- renderUI({
+    if (all(is.na(r$lh()))) return(NULL)
     w <- lh_warnings(r$lh())
     if (!length(w)) return(NULL)
     div(class = "warnbox", tags$strong("Check these values. "), "You can still run the model.",
         tags$ul(lapply(w, tags$li)))
   })
-  output$plot_m   <- renderPlot(plot_m(r$stklen()))
-  output$plot_mat <- renderPlot(plot_mat(r$stklen()))
-  output$plot_lw  <- renderPlot(plot_lw(r$stklen()))
+  output$plot_m   <- renderPlot({ require_data(rv); plot_m(r$stklen()) })
+  output$plot_mat <- renderPlot({ require_data(rv); plot_mat(r$stklen()) })
+  output$plot_lw  <- renderPlot({ require_data(rv); plot_lw(r$stklen()) })
 
   # ---- fishery: one row per gear in the file ----
   output$gear_rows <- renderUI({

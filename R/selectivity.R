@@ -50,7 +50,7 @@ sv_defaults <- function(shape, linf) {
 selectivity_server <- function(input, output, session, rv, r) {
 
   output$sc_empty <- renderUI({
-    if (!length(rv$runs)) div(class = "infobox", "Run the model first, using the Run model button in the left panel.")
+    step_empty(rv)
   })
 
   output$sc_gear_ui <- renderUI({

@@ -102,6 +102,13 @@ diff_text <- function(prev, now) {
   if (length(out)) paste(out, collapse = "; ") else "No settings changed"
 }
 
+# Runs with the same key used the same data and likelihood, so their AIC can be compared
+run_group_key <- function(x) {
+  ex <- x$snap$extra
+  ex <- ex[intersect(names(ex), c("Lplus", "tail_cut", "rob_eps"))]
+  paste(deparse(x$snap$ess), deparse(x$snap$trim), x$snap$obs, x$snap$dm, deparse(ex), sep = "|")
+}
+
 # ---- shared reactive objects ----------------------------------------------
 
 make_reactives <- function(input, rv) {
@@ -189,6 +196,15 @@ make_reactives <- function(input, rv) {
   })
 
   r
+}
+
+# Message shown by plots that need data
+require_data <- function(rv) validate(need(!is.null(rv$long), "Load data in Setup first."))
+
+# Box shown at the top of a step before there is anything to show
+step_empty <- function(rv, run_text = "Run the model first, using the Run model button in the left panel.") {
+  if (is.null(rv$long)) div(class = "infobox", "Load data in Setup first.")
+  else if (!length(rv$runs)) div(class = "infobox", run_text)
 }
 
 # ---- data checks (Explore data) ---------------------------------------------

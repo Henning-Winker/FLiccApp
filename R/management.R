@@ -57,7 +57,7 @@ management_server <- function(input, output, session, rv, r) {
   output$mt_reset_label <- renderText(paste0("Reset to Setup value (", input$target, "%)"))
 
   output$mg_empty <- renderUI({
-    if (!length(rv$runs)) div(class = "infobox", "Run the model first, using the Run model button in the left panel.")
+    step_empty(rv)
   })
 
   # one equilibrium object for the run shown

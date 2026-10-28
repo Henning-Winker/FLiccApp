@@ -52,8 +52,7 @@ results_ui <- function() {
 results_server <- function(input, output, session, rv, r) {
 
   output$res_empty <- renderUI({
-    if (length(rv$runs) > 0) return(NULL)
-    div(class = "infobox", "Run the model first, using the Run model button in the left panel.")
+    step_empty(rv)
   })
 
   output$res_years_ui <- renderUI({
