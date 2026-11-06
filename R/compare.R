@@ -20,8 +20,8 @@ compare_ui <- function() {
         checkboxInput("cmp_ci", "Show 95% interval", FALSE),
         checkboxInput("cmp_ref", "Show reference lines", TRUE)),
       fluidRow(
-        box(width = 6, title = "SPR for the selected runs", plotOutput("cmp_spr", height = 340)),
-        box(width = 6, title = "Selectivity for the selected runs", plotOutput("cmp_sel", height = 340)))),
+        box(width = 6, title = "SPR for the selected runs", plot_dl("cmp_spr", 340)),
+        box(width = 6, title = "Selectivity for the selected runs", plot_dl("cmp_sel", 340)))),
     tabPanel("Combine runs",
       uiOutput("ens_empty"),
       box(width = 12, title = "Combine runs into one estimate",
@@ -112,13 +112,13 @@ compare_server <- function(input, output, session, rv, r) {
     checkboxGroupInput("cmp_runs", "Runs", choices = nm, selected = nm, inline = TRUE)
   })
 
-  output$cmp_spr <- renderPlot({
+  rplot("cmp_spr", {
     req(length(rv$runs) > 0, length(input$cmp_runs) > 0)
     plot_spr(fits_list(input$cmp_runs), ci = isTRUE(input$cmp_ci), reflines = isTRUE(input$cmp_ref),
              ref_levels = c(r$mt() / 100, 0.2, 0.1))
   })
 
-  output$cmp_sel <- renderPlot({
+  rplot("cmp_sel", {
     req(length(rv$runs) > 0, length(input$cmp_runs) > 0)
     plot_compare_sel(fits_list(input$cmp_runs))
   })
@@ -220,14 +220,14 @@ compare_server <- function(input, output, session, rv, r) {
       box(width = 12, title = "Combined SPR",
         p(class = "note", paste0("Combined from: ", paste(e$runs, collapse = ", "), ". Weights: ",
           if (identical(e$weights, "aic")) "AIC" else "equal", ".")),
-        plotOutput("ens_plot", height = 380),
+        plot_dl("ens_plot", 380),
         p(class = "note", "Each run is shown with its interval, and the combined estimate with its wider interval.")),
       fluidRow(
         box(width = 6, title = "Runs and weights", tableOutput("ens_members"), dl_btn("dl_ens_members")),
         box(width = 6, title = "Combined SPR by year", tableOutput("ens_table"), dl_btn("dl_ens_table"))))
   })
 
-  output$ens_plot <- renderPlot({
+  rplot("ens_plot", {
     e <- rv$ens; req(e)
     validate(need(exists("plot_ensemble_flicc", mode = "function"), "This needs a newer FLicc package that includes plot_ensemble_flicc()."))
     plot_ensemble_flicc(e$ens)

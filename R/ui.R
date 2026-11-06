@@ -5,29 +5,32 @@ app_sidebar <- function() {
     width = 280,
     sidebarMenu(
       id = "step",
-      menuItem("1  Setup *", tabName = "setup", selected = TRUE),
-      menuItem("2  Explore data", tabName = "explore"),
-      menuItem("3  Model results *", tabName = "results"),
-      menuItem("4  Compare models", tabName = "compare"),
-      menuItem("5  Selectivity (advanced)", tabName = "selectivity"),
-      menuItem("6  Test assumptions (advanced)", tabName = "test"),
-      menuItem("7  Management *", tabName = "management"),
-      menuItem("8  Indicators", tabName = "indicators")
+      menuItem("Introduction", tabName = "intro", selected = TRUE),
+      menuItem("Tool", startExpanded = FALSE,
+        menuSubItem("1  Setup *", tabName = "setup"),
+        menuSubItem("2  Explore data", tabName = "explore"),
+        menuSubItem("3  Model results *", tabName = "results"),
+        menuSubItem("4  Compare models", tabName = "compare"),
+        menuSubItem("5  Selectivity (advanced)", tabName = "selectivity"),
+        menuSubItem("6  Test assumptions (advanced)", tabName = "test"),
+        menuSubItem("7  Management *", tabName = "management"),
+        menuSubItem("8  Indicators", tabName = "indicators"))
     ),
-    div(style = "padding: 4px 16px;",
-      tags$p(style = "font-size:12px; color:#8aa4af;", "* required. All other steps are optional."),
-      tags$hr(style = "border-color:#4b646f; margin: 8px 0;"),
-      textInput("run_name", "Name this run", placeholder = "Run 1 (e.g. Lorenzen M)"),
-      uiOutput("save_mode_ui"),
-      tags$div(style = "font-size:12px; font-weight:600; color:#8aa4af; text-transform:uppercase;", "Before you run"),
-      uiOutput("checklist"),
-      actionButton("run", "Run model", class = "btn-primary", width = "100%",
-                   style = "margin-top:10px; height:44px; font-weight:600;"),
-      tags$p(style = "margin-top:8px; font-size:13px;", textOutput("run_help", inline = TRUE)),
-      tags$p(style = "font-size:12px; color:#8aa4af;", textOutput("saved_line", inline = TRUE)),
-      actionButton("start_over", "Start over", width = "100%",
-                   style = "margin-top:10px; height:40px; background:transparent; color:#7fc0e8; border:1px solid #5d7480;")
-    )
+    conditionalPanel(condition = "input.step != 'intro'",
+      div(style = "padding: 4px 16px;",
+        tags$p(style = "font-size:12px; color:#8aa4af;", "* required. All other steps are optional."),
+        tags$hr(style = "border-color:#4b646f; margin: 8px 0;"),
+        textInput("run_name", "Name this run", placeholder = "Run 1 (e.g. Lorenzen M)"),
+        uiOutput("save_mode_ui"),
+        tags$div(style = "font-size:12px; font-weight:600; color:#8aa4af; text-transform:uppercase;", "Before you run"),
+        uiOutput("checklist"),
+        actionButton("run", "Run model", class = "btn-primary", width = "100%",
+                     style = "margin-top:10px; height:44px; font-weight:600;"),
+        tags$p(style = "margin-top:8px; font-size:13px;", textOutput("run_help", inline = TRUE)),
+        tags$p(style = "font-size:12px; color:#8aa4af;", textOutput("saved_line", inline = TRUE)),
+        actionButton("start_over", "Start over", width = "100%",
+                     style = "margin-top:10px; height:40px; background:transparent; color:#7fc0e8; border:1px solid #5d7480;")
+      ))
   )
 }
 
@@ -49,9 +52,26 @@ app_body <- function() {
       .statbox .val { font-size:26px; font-weight:700; color:#333; }
       .formatbox { border: 1px dashed #b9c3c9; background: #fafbfc; padding: 10px 12px; font-size: 13px; margin-top: 10px; }
     "))),
-    div(style = "display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:14px; margin-bottom:6px;",
-        uiOutput("run_selector"), uiOutput("status_pill")),
+    tags$head(tags$script(HTML("
+      $(document).on('click', '.sidebar-menu li.treeview > a', function() {
+        var li = $(this).parent();
+        setTimeout(function() {
+          // Tool menu just opened while on Introduction: go to Setup
+          if (li.hasClass('menu-open') && $('.sidebar-menu a[data-value=intro]').parent().hasClass('active')) {
+            $('.sidebar-menu a[data-value=setup]').click();
+          }
+        }, 60);
+      });
+      $(document).on('click', '.sidebar-menu a[data-value=intro]', function() {
+        var li = $('.sidebar-menu li.treeview');
+        li.removeClass('menu-open').children('ul.treeview-menu').slideUp(200);
+      });
+    "))),
+    conditionalPanel(condition = "input.step != 'intro'",
+      div(style = "display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:14px; margin-bottom:6px;",
+          uiOutput("run_selector"), uiOutput("status_pill"))),
     tabItems(
+      tabItem("intro", intro_ui()),
       tabItem("setup", setup_ui()),
       tabItem("explore", explore_ui()),
       tabItem("results", results_ui()),

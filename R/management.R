@@ -22,11 +22,11 @@ management_ui <- function() {
         dl_btn("dl_mg_ref"),
         p(class = "note", "Fcur/Fspr is the same ratio as F/F*. Yield and biomass values depend on steepness; SPR and F/F* do not.")),
       box(width = 12, title = "Equilibrium yield, biomass and SPR against F",
-        plotOutput("mg_eq", height = 420),
+        plot_dl("mg_eq", 420),
         p(class = "note", "What the stock would settle at in the long run if it were fished at each level of F. A guide to direction and scale, not a forecast.")),
       fluidRow(
-        box(width = 6, title = "Status as relative biomass", plotOutput("mg_bio", height = 320)),
-        box(width = 6, title = "Relative to the target (1 = at target)", plotOutput("mg_bio_rel", height = 320),
+        box(width = 6, title = "Status as relative biomass", plot_dl("mg_bio", 320)),
+        box(width = 6, title = "Relative to the target (1 = at target)", plot_dl("mg_bio_rel", 320),
             p(class = "note", "Corrects the depletion for steepness.")))
     ),
     tabPanel("Contour plots",
@@ -36,7 +36,7 @@ management_ui <- function() {
             choices = c("Whole fleet" = "fleet", "Share of F between gears" = "share", "One gear's own F" = "gear"))),
           column(3, uiOutput("ct_gear_ui")),
           column(4, br(), checkboxInput("ct_loss", "Include loss of recruitment (uses the steepness set on the previous tab)", FALSE))),
-        plotOutput("mg_contour", height = 480),
+        plot_dl("mg_contour", 480),
         p(class = "note", "The point marks the current state. These are equilibrium results, a guide to direction and scale, not a forecast."))
     )
   )
@@ -95,15 +95,15 @@ management_server <- function(input, output, session, rv, r) {
                Value = c(fc, as.numeric(sprcur_flicc(r$fit()))[1], r$mt(), fstar(), fc / fstar()))
   }, function() paste0(run_tag(rv), "_management_summary"))
 
-  output$mg_eq <- renderPlot(plot_eqcurves(eqstk(), reflines = c(r$mt() / 100, 0.2, 0.1), s = r$steep()))
+  rplot("mg_eq", plot_eqcurves(eqstk(), reflines = c(r$mt() / 100, 0.2, 0.1), s = r$steep()))
 
-  output$mg_bio <- renderPlot({
+  rplot("mg_bio", {
     fit <- r$fit()
     stk <- tryCatch(flicc2FLStockR(fit, spr.btgt = r$mt() / 100, s = r$steep()),
                     error = function(e) validate(need(FALSE, conditionMessage(e))))
     plot_LBAdvice(stk)
   })
-  output$mg_bio_rel <- renderPlot({
+  rplot("mg_bio_rel", {
     fit <- r$fit()
     stk <- tryCatch(flicc2FLStockR(fit, spr.btgt = r$mt() / 100, s = r$steep(), rel = TRUE),
                     error = function(e) validate(need(FALSE, conditionMessage(e))))
@@ -115,7 +115,7 @@ management_server <- function(input, output, session, rv, r) {
     if (!identical(input$ct_view, "gear")) return(NULL)
     selectInput("ct_gear", "Gear", choices = r$gears())
   })
-  output$mg_contour <- renderPlot({
+  rplot("mg_contour", {
     fit <- r$fit()
     view <- input$ct_view %||% "fleet"
     gear <- if (identical(view, "gear")) input$ct_gear else NULL

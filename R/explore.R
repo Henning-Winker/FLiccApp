@@ -6,13 +6,13 @@ explore_ui <- function() {
 
     tabPanel("Length Data",
       box(width = 12, title = "Are the length distributions consistent?",
-        plotOutput("plot_rel", height = 460),
+        plot_dl("plot_rel", 460),
         p(class = "note", "Each year is scaled to its highest bar, so the shapes can be compared whatever the sample size."))),
 
     tabPanel("Sample size",
       box(width = 12, title = "Samples by gear and year",
         uiOutput("data_warn"),
-        plotOutput("plot_n", height = 360),
+        plot_dl("plot_n", 360),
         p(class = "note", "Number of fish and number of length bins with fish, for each gear and year."),
         dl_btn("dl_samples")),
       box(width = 12, title = "Effective sample size",
@@ -40,7 +40,7 @@ explore_ui <- function() {
           column(3, numericInput("Lmax", "Remove bins starting at or above Lmax (cm)", value = NA))),
         p(class = "note", "Leave a box blank to keep all lengths on that side."),
         uiOutput("trim_info"),
-        plotOutput("plot_trim", height = 360),
+        plot_dl("plot_trim", 360),
         actionButton("trim_apply", "Apply to model data"),
         actionButton("trim_reset", "Use all lengths"),
         textOutput("trim_status"),
@@ -49,17 +49,17 @@ explore_ui <- function() {
     tabPanel("Growth",
       box(width = 12, title = "Growth of the growth-type groups",
         checkboxInput("gr_comp", "Show the unfished length composition of each group", FALSE),
-        plotOutput("plot_growth", height = 380),
+        plot_dl("plot_growth", 380),
         p(class = "note", "One growth curve per growth-type group, from the Linf, k and growth variability you entered, with the largest fish observed for each gear. Fish above the largest group cannot be produced by the model.")),
       box(width = 12, title = "Cohort tracks over the length compositions",
         checkboxInput("gr_band", "Show +/- 2 SD bands", TRUE),
-        plotOutput("plot_growth_lfd", height = 420),
+        plot_dl("plot_growth_lfd", 420),
         p(class = "note", "Each track follows a year class from year to year. The spacing between tracks is the annual growth."))),
 
     tabPanel("Catch curves",
       box(width = 12, title = "Empirical catch curve",
         uiOutput("cc_gear_ui"),
-        plotOutput("plot_cc", height = 380),
+        plot_dl("plot_cc", 380),
         p(class = "note", "Log of the number of fish at each length, by year."))),
 
     tabPanel("Data gaps test",
@@ -80,7 +80,7 @@ explore_server <- function(input, output, session, rv, r) {
   need_data <- function() validate(need(!is.null(rv$long), "Load data in Setup first."))
 
   # ---- Length Data ----
-  output$plot_rel <- renderPlot({ need_data(); plot_lfd(r$lfd(), type = "relmax") })
+  rplot("plot_rel", { need_data(); plot_lfd(r$lfd(), type = "relmax") })
 
   # ---- Sample size ----
   output$data_warn <- renderUI({
@@ -92,7 +92,7 @@ explore_server <- function(input, output, session, rv, r) {
   })
   # the sample-size plot shows one reference level, so only when every gear has the same value
   ess_for_plot <- function(e) if (is.null(e) || length(unique(e)) != 1) NULL else unname(e[1])
-  output$plot_n <- renderPlot({ need_data(); plot_lfdn(r$lfd(), ess = ess_for_plot(rv$ess_applied)) })
+  rplot("plot_n", { need_data(); plot_lfdn(r$lfd(), ess = ess_for_plot(rv$ess_applied)) })
 
   # one box per gear, in data order
   output$ess_inputs <- renderUI({
@@ -168,7 +168,7 @@ explore_server <- function(input, output, session, rv, r) {
     validate(need(!is.null(lmin) || !is.null(lmax), "Enter Lmin, Lmax or both to see the trimmed data."))
     lfd_trim(r$lfd(), Lmin = lmin, Lmax = lmax, verbose = FALSE)
   })
-  output$plot_trim <- renderPlot(plot_lfd(trimmed()))
+  rplot("plot_trim", plot_lfd(trimmed()))
   output$trim_info <- renderUI({
     tr <- tryCatch(trimmed(), error = function(e) NULL)
     rm <- if (!is.null(tr)) attr(tr, "removed") else NULL
@@ -194,7 +194,7 @@ explore_server <- function(input, output, session, rv, r) {
   })
 
   # ---- Growth ----
-  output$plot_growth <- renderPlot({
+  rplot("plot_growth", {
     need_data()
     plot_growth(r$lhpar(), CVL = input$cvl, lfd = r$lfd(), composition = isTRUE(input$gr_comp))
   })
@@ -205,7 +205,7 @@ explore_server <- function(input, output, session, rv, r) {
       growth_phase_flicc(r$lhpar(), lfd = r$lfd(), CVL = input$cvl)
     })
   })
-  output$plot_growth_lfd <- renderPlot({
+  rplot("plot_growth_lfd", {
     plot_growth_lfd(gp_tracks(), band = isTRUE(input$gr_band))
   })
 
@@ -213,7 +213,7 @@ explore_server <- function(input, output, session, rv, r) {
   output$cc_gear_ui <- renderUI({
     selectInput("cc_gear", "Gear", choices = r$gears(), width = "260px")
   })
-  output$plot_cc <- renderPlot({
+  rplot("plot_cc", {
     need_data()
     req(input$cc_gear)
     plot_zlcc(r$lfd()[[input$cc_gear]], r$lhpar())
@@ -287,11 +287,11 @@ explore_server <- function(input, output, session, rv, r) {
     req(rv$miss)
     tagList(
       div(class = "infobox", "Removed: ", paste(rv$miss$removed, collapse = "; "), "."),
-      box(width = 6, title = "Samples left after removal", plotOutput("plot_miss_n", height = 280)),
-      box(width = 6, title = "SPR with and without the gaps", plotOutput("plot_miss_spr", height = 280)))
+      box(width = 6, title = "Samples left after removal", plot_dl("plot_miss_n", 280)),
+      box(width = 6, title = "SPR with and without the gaps", plot_dl("plot_miss_spr", 280)))
   })
-  output$plot_miss_n <- renderPlot(plot_lfdn(rv$miss$lfd))
-  output$plot_miss_spr <- renderPlot({
+  rplot("plot_miss_n", plot_lfdn(rv$miss$lfd))
+  rplot("plot_miss_spr", {
     req(rv$miss, length(rv$runs) > 0)
     plot_spr(list(main = rv$runs[[rv$cur]]$fit, gaps = rv$miss$fit), ci = TRUE)
   })

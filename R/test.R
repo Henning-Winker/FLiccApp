@@ -8,7 +8,7 @@ test_results_ui <- function(id) {
     box(width = 12, title = "Change from the main model", status = "warning",
         tableOutput(paste0(id, "_table")), dl_btn(paste0(id, "_dl")), uiOutput(paste0(id, "_note"))),
     box(width = 12, title = "SPR: main model vs each test", status = "warning",
-        plotOutput(paste0(id, "_plot"), height = 340))
+        plot_dl(paste0(id, "_plot"), 340))
   )
 }
 
@@ -64,7 +64,7 @@ test_ui <- function() {
                  column(3, numericInput("t_mk_sd", "M/k prior SD", value = 0.1, min = 0, step = 0.01))),
         actionButton("t_pri_run", "Estimate with priors"),
         fluidRow(column(4, br(), actionButton("t_pri_apply", "Apply to Setup")))),
-      box(width = 12, title = "Estimates", tableOutput("t_pri_est")),
+      box(width = 12, title = "Estimates", tableOutput("t_pri_est"), dl_btn("dl_t_pri_est")),
       test_results_ui("t_pri")),
 
     tabPanel("Model type",
@@ -93,7 +93,7 @@ test_ui <- function() {
                       "Two size modes, second one a dome" = "bidsnormal", "Two size modes, second one flat" = "bidsnormal_flat"),
           selected = c("logistic", "binormal", "bidsnormal", "bidsnormal_flat")),
         actionButton("t_cg_run", "Run comparison"),
-        textOutput("t_cg_weights"),
+        textOutput("t_cg_weights"), dl_btn("dl_t_cg_weights", "Download weights (CSV)"),
         div(class = "warnbox", tags$strong("Read before using the result. "),
           tags$ul(
             tags$li("The merged fleet uses the life-history values and model settings of the run shown. Check how those choices affect it."),
@@ -101,9 +101,9 @@ test_ui <- function() {
             tags$li("With one fleet, the shape chosen for the large-fish mode decides how much of the decline is read as fishing, so SPR can differ a lot between shapes."),
             tags$li("AIC is not shown: the merged data differ from the main model's data, so the values cannot be compared.")))),
       fluidRow(
-        box(width = 6, title = "Merged length composition", status = "warning", plotOutput("t_cg_comp", height = 320),
+        box(width = 6, title = "Merged length composition", status = "warning", plot_dl("t_cg_comp", 320),
             p(class = "note", "Two humps often mean two gears catching different sizes of fish.")),
-        box(width = 6, title = "Fitted selectivity of the merged fleet", status = "warning", plotOutput("t_cg_sel_plot", height = 320))),
+        box(width = 6, title = "Fitted selectivity of the merged fleet", status = "warning", plot_dl("t_cg_sel_plot", 320))),
       test_results_ui("t_cg"))
   )
 }
@@ -137,7 +137,7 @@ test_server <- function(input, output, session, rv, r) {
       if (!aic) p(class = "note", "AIC is left out on purpose: these options change the data or the likelihood, so compare the SPR instead.")
       else if (!is.null(note)) p(class = "note", note)
     })
-    output[[paste0(id, "_plot")]] <- renderPlot({
+    rplot(paste0(id, "_plot"), {
       t <- rv$tests[[id]]; req(t)
       plot_spr(c(list(`Main model` = t$main), t$fits), ci = TRUE, ref_levels = c(r$mt() / 100, 0.2, 0.1))
     })
@@ -238,7 +238,7 @@ test_server <- function(input, output, session, rv, r) {
     rv$tests$t_pri <- do_tests(run, list(`Estimated with priors` = list(settings = s)), "Estimating with priors.")
     rv$tests$t_pri$sd <- s
   })
-  output$t_pri_est <- renderTable({
+  pri_est_df <- function() {
     t <- rv$tests$t_pri; req(t, length(t$fits) > 0)
     f <- t$fits[[1]]
     lm <- t$main$report$lhpar; le <- f$report$lhpar
@@ -246,7 +246,9 @@ test_server <- function(input, output, session, rv, r) {
                `Your input` = c(as.numeric(lm["linf"]), as.numeric(lm["M"]) / as.numeric(lm["k"])),
                Estimated = c(as.numeric(le["linf"]), as.numeric(le["M"]) / as.numeric(le["k"])),
                check.names = FALSE)
-  }, digits = 3)
+  }
+  output$t_pri_est <- renderTable(pri_est_df(), digits = 3)
+  csv_dl(output, "dl_t_pri_est", pri_est_df, function() paste0(run_tag(rv), "_priors_estimates"))
   observeEvent(input$t_pri_apply, {
     t <- rv$tests$t_pri
     if (is.null(t)) { showNotification("Run the test first.", type = "warning"); return() }
@@ -340,12 +342,16 @@ test_server <- function(input, output, session, rv, r) {
     if (is.null(t)) return("")
     paste0("Weights used (", t$by, "): ", paste0(names(t$weights), " ", t$weights, "%", collapse = ", "), ".")
   })
-  output$t_cg_comp <- renderPlot({
+  csv_dl(output, "dl_t_cg_weights", function() {
+    t <- rv$tests$t_cg; req(t)
+    data.frame(Gear = names(t$weights), Weight_percent = as.numeric(t$weights), Weighted_by = t$by)
+  }, function() paste0(run_tag(rv), "_merged_fleet_weights"))
+  rplot("t_cg_comp", {
     t <- rv$tests$t_cg
     validate(need(!is.null(t), "Run the comparison to see the merged composition."))
     plot_lfd(t$lfd_fleet)
   })
-  output$t_cg_sel_plot <- renderPlot({
+  rplot("t_cg_sel_plot", {
     t <- rv$tests$t_cg
     validate(need(!is.null(t) && length(t$fits) > 0, "Run the comparison to see the fitted selectivity."))
     plot_compare_sel(t$fits)

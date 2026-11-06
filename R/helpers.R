@@ -343,6 +343,53 @@ ess_text <- function(e) {
 
 dl_btn <- function(id, label = "Download CSV") downloadButton(id, label, class = "btn-sm")
 
+
+# ---- PNG downloads for plots -----------------------------------------------------
+# plot_dl() goes in the UI in place of plotOutput(): the plot plus a Download PNG button.
+# rplot() goes in the server in place of output$id <- renderPlot(): it draws the plot
+# and also makes the PNG file (300 dpi) with the name FLicc_<item>_<run>_<date>.png.
+
+.plot_h <- new.env()
+
+plot_dl <- function(id, height = 340) {
+  h <- if (is.numeric(height)) height else 480
+  assign(id, h, envir = .plot_h)
+  tagList(
+    plotOutput(id, height = height),
+    div(style = "text-align:right; margin-top:2px;",
+        downloadButton(paste0("dlp_", id), "Download PNG", class = "btn-sm")))
+}
+
+rplot <- function(id, expr, ..., dl_height = NULL) {
+  q <- substitute(expr)
+  env <- parent.frame()
+  session <- shiny::getDefaultReactiveDomain()
+  session$output[[paste0("dlp_", id)]] <- shiny::downloadHandler(
+    filename = function() {
+      rv <- get0("rv", envir = env)
+      tag <- if (is.null(rv)) "norun" else run_tag(rv)
+      paste0("FLicc_", id, "_", tag, "_", format(Sys.Date(), "%Y%m%d"), ".png")
+    },
+    content = function(file) {
+      h_px <- if (!is.null(dl_height)) tryCatch(dl_height(), error = function(e) 480)
+              else get0(id, envir = .plot_h, ifnotfound = 400)
+      h_in <- min(14, max(3, 9 * h_px / 720))
+      grDevices::png(file, width = 9, height = h_in, units = "in", res = 300)
+      on.exit(grDevices::dev.off(), add = TRUE)
+      ok <- tryCatch({
+        v <- withVisible(eval(q, env))
+        if (v$visible) print(v$value)
+        TRUE
+      }, error = function(e) FALSE)
+      if (!ok) {
+        graphics::plot.new()
+        graphics::text(0.5, 0.5, "No plot available. Run the step first.")
+      }
+    })
+  session$output[[id]] <- shiny::renderPlot(q, ..., env = env, quoted = TRUE)
+  invisible(NULL)
+}
+
 # Short tag of the run shown, for file names
 run_tag <- function(rv) {
   if (length(rv$runs) && rv$cur > 0) gsub("[^A-Za-z0-9]+", "_", rv$runs[[rv$cur]]$name) else "norun"

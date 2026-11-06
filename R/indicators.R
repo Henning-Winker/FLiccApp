@@ -18,7 +18,7 @@ indicators_ui <- function() {
           column(4, uiOutput("in_ratio")),
           column(4, uiOutput("in_target")))),
       box(width = 12, title = "Status over time",
-        plotOutput("in_lbfao", height = 320),
+        plot_dl("in_lbfao", 320),
         p(class = "note", "SPR divided by the target in each year, shaded by the status zones above."),
         dl_btn("dl_status"))),
     tabPanel("Length indicators",
@@ -26,14 +26,14 @@ indicators_ui <- function() {
         p("The proportion of large fish in the catch compared with what is expected at the target SPR. Below 1 means fewer large fish than expected."),
         numericInput("lbi_thresh", "LBI threshold", value = 0.75, min = 0.1, max = 1, step = 0.05, width = "200px"),
         p(class = "note", "This is the default value (0.75) and it can be changed. It sets what counts as a large fish."),
-        plotOutput("in_lbispr", height = 340),
+        plot_dl("in_lbispr", 340),
         dl_btn("dl_lbispr")),
       box(width = 12, title = "Observed and expected length composition",
         fluidRow(
           column(3, uiOutput("in_gear_ui")),
           column(3, uiOutput("in_year_ui"))),
         p(class = "note", "Choose one gear and one year, one gear across all years, or all gears for one year."),
-        plotOutput("in_lbip", height = "auto")),
+        plot_dl("in_lbip", "auto")),
       box(width = 12, title = "Length indicators from the data alone",
         p("Indicators of the size structure of the catch, each compared with a reference level. They need only Linf, L50 and M/k from Setup, not the fitted model."),
         fluidRow(
@@ -41,7 +41,7 @@ indicators_ui <- function() {
             choices = c("Traffic lights" = "light", "Trend over time" = "trend", "Relative to reference years" = "relative"))),
           column(5, uiOutput("lbe_ref_ui")),
           column(3, br(), checkboxInput("lbe_pool", "Also show the gears pooled", FALSE))),
-        plotOutput("in_lbe", height = 460),
+        plot_dl("in_lbe", 460),
         dl_btn("dl_lbe", "Download indicator values (CSV)"),
         p(class = "note", "Traffic lights: green at or above the reference level, orange between the limit and the reference level, red below the limit. Read each gear against its own history: an indicator can describe what the gear catches as much as the state of the stock. Trends are more dependable than the colours.")))
   )
@@ -62,7 +62,7 @@ indicators_server <- function(input, output, session, rv, r) {
   })
   output$in_target <- renderUI(stat_box("Target SPR (set in Management)", paste0(r$mt(), "%")))
 
-  output$in_lbfao <- renderPlot(plot_lbfao(r$fit(), spr.tgt = r$mt()))
+  rplot("in_lbfao", plot_lbfao(r$fit(), spr.tgt = r$mt()))
   csv_dl(output, "dl_status", function() status_df(r$fit(), r$mt()),
          function() paste0(run_tag(rv), "_status_by_year"))
 
@@ -84,7 +84,7 @@ indicators_server <- function(input, output, session, rv, r) {
   })
 
   # all gears in the time series
-  output$in_lbispr <- renderPlot({
+  rplot("in_lbispr", {
     plot_LBIspr(r$fit(), spr = r$mt(), thresh = thresh())
   })
   csv_dl(output, "dl_lbispr", function() as.data.frame(LBIspr(r$fit(), spr = r$mt(), thresh = thresh())),
@@ -99,12 +99,15 @@ indicators_server <- function(input, output, session, rv, r) {
     } else 1
     c(ng, ny)
   })
-  output$in_lbip <- renderPlot({
+  rplot("in_lbip", {
     req(input$in_gear, input$in_year)
     gear <- if (identical(input$in_gear, "__all__")) NULL else input$in_gear
     year <- if (identical(input$in_year, "__all__")) NULL else as.numeric(input$in_year)
     plot_LBIp(r$fit(), year = year, gear = gear, spr = r$mt(), thresh = thresh())
   }, height = function() {
+    d <- tryCatch(lbip_dims(), error = function(e) c(1, 1))
+    max(300, min(3000, 200 * d[2] + 100))
+  }, dl_height = function() {
     d <- tryCatch(lbip_dims(), error = function(e) c(1, 1))
     max(300, min(3000, 200 * d[2] + 100))
   })
@@ -139,7 +142,7 @@ indicators_server <- function(input, output, session, rv, r) {
     do.call(lbi_flicc, args)
   })
 
-  output$in_lbe <- renderPlot({
+  rplot("in_lbe", {
     lb <- lbe()
     typ <- input$lbe_type %||% "light"
     if (identical(typ, "light")) plot_lbi(lb) else plot_lbi(lb, type = typ)

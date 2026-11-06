@@ -31,7 +31,7 @@ selectivity_ui <- function() {
           column(4, uiOutput("sv_gear_ui")),
           column(4, selectInput("sv_shape", "Shape", choices = setNames(names(shape_labels), shape_labels)))),
         uiOutput("sv_pars_ui"),
-        plotOutput("sv_plot", height = 340),
+        plot_dl("sv_plot", 340),
         p(class = "note", "A very large right-hand spread (1000) gives a flat right side, with no dome. Smaller values give a stronger dome.")))
   )
 }
@@ -108,13 +108,13 @@ selectivity_server <- function(input, output, session, rv, r) {
     tagList(
       uiOutput("sc_plain"),
       box(width = 12, title = "Fitted selectivity, one colour per shape (main model included)",
-          plotOutput("sc_plot", height = 340)),
+          plot_dl("sc_plot", 340)),
       box(width = 12, title = "Comparison of shapes", tableOutput("sc_table"), dl_btn("dl_sc"),
           p(class = "note", "All shapes use the same data, so AIC can be compared here.")),
       if (!is.null(t$ds)) tagList(
-        box(width = 12, title = "Dome-strength check", tableOutput("sc_ds_table")),
-        box(width = 6, title = "AIC and SPR across dome levels", plotOutput("sc_ds_sel", height = 280)),
-        box(width = 6, title = "SPR trajectories with 95% intervals", plotOutput("sc_ds_spr", height = 280))),
+        box(width = 12, title = "Dome-strength check", tableOutput("sc_ds_table"), dl_btn("dl_sc_ds")),
+        box(width = 6, title = "AIC and SPR across dome levels", plot_dl("sc_ds_sel", 280)),
+        box(width = 6, title = "SPR trajectories with 95% intervals", plot_dl("sc_ds_spr", 280))),
       box(width = 12, title = "Apply to the main model",
         selectInput("sc_apply_shape", "Use this shape", choices = setNames(names(shape_labels), shape_labels), width = "300px"),
         actionButton("sc_apply", "Apply selected function to Setup"),
@@ -129,7 +129,7 @@ selectivity_server <- function(input, output, session, rv, r) {
     div(class = "infobox", sprintf("SPR for the last year ranges from %.3f to %.3f depending on how strongly large fish are assumed to be missed. If the data cannot tell these apart, report the range.", min(sp), max(sp)))
   })
 
-  output$sc_plot <- renderPlot({
+  rplot("sc_plot", {
     t <- rv$tests$sel; req(t)
     fits <- c(list(`Main model` = t$main), t$fits)
     plot_compare_sel(fits, gear = if (identical(t$gear, "__all__")) NULL else t$gear)
@@ -145,14 +145,16 @@ selectivity_server <- function(input, output, session, rv, r) {
     summ_table(c(list(`Main model` = t$main), t$fits), spr = r$mt())
   }, function() paste0(run_tag(rv), "_selectivity_shapes"))
 
-  output$sc_ds_table <- renderTable({
+  sc_ds_df <- function() {
     t <- rv$tests$sel; req(t$ds)
     d <- t$ds$table
     data.frame(Scenario = d$scenario, `Right-hand spread` = d$rsd, AIC = d$AIC, dAIC = d$dAIC,
                `Last-year SPR` = d$SPR_last, Fspr = d$Fspr, check.names = FALSE)
-  }, digits = 3)
-  output$sc_ds_sel <- renderPlot({ t <- rv$tests$sel; req(t$ds); plot_dome_sens(t$ds) })
-  output$sc_ds_spr <- renderPlot({ t <- rv$tests$sel; req(t$ds); plot_dome_sens(t$ds, "spr", ci = TRUE) })
+  }
+  output$sc_ds_table <- renderTable(sc_ds_df(), digits = 3)
+  csv_dl(output, "dl_sc_ds", sc_ds_df, function() paste0(run_tag(rv), "_dome_strength_check"))
+  rplot("sc_ds_sel", { t <- rv$tests$sel; req(t$ds); plot_dome_sens(t$ds) })
+  rplot("sc_ds_spr", { t <- rv$tests$sel; req(t$ds); plot_dome_sens(t$ds, "spr", ci = TRUE) })
 
   observeEvent(input$sc_apply, {
     t <- rv$tests$sel; req(t)
@@ -174,7 +176,7 @@ selectivity_server <- function(input, output, session, rv, r) {
       column(2, numericInput(paste0("sv_", n), n, value = d[[n]]))))
   })
 
-  output$sv_plot <- renderPlot({
+  rplot("sv_plot", {
     shape <- input$sv_shape %||% "logistic"
     linf <- r$lh()[["linf"]]; if (is.na(linf)) linf <- 50
     nm <- names(sv_defaults(shape, linf))

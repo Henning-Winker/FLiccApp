@@ -34,9 +34,9 @@ setup_ui <- function() {
                         "Lorenzen" = "Lorenzen", "Gislason" = "Gislason"))
         ),
         fluidRow(
-          box(width = 4, title = "Natural mortality at length", plotOutput("plot_m", height = 260)),
-          box(width = 4, title = "Maturity at length", plotOutput("plot_mat", height = 260)),
-          box(width = 4, title = "Weight at length", plotOutput("plot_lw", height = 260))
+          box(width = 4, title = "Natural mortality at length", plot_dl("plot_m", 260)),
+          box(width = 4, title = "Maturity at length", plot_dl("plot_mat", 260)),
+          box(width = 4, title = "Weight at length", plot_dl("plot_lw", 260))
         )
       ),
       tabPanel("Fishery",
@@ -89,9 +89,9 @@ setup_server <- function(input, output, session, rv, r) {
     div(class = "warnbox", tags$strong("Check these values. "), "You can still run the model.",
         tags$ul(lapply(w, tags$li)))
   })
-  output$plot_m   <- renderPlot({ require_data(rv); plot_m(r$stklen()) })
-  output$plot_mat <- renderPlot({ require_data(rv); plot_mat(r$stklen()) })
-  output$plot_lw  <- renderPlot({ require_data(rv); plot_lw(r$stklen()) })
+  rplot("plot_m", { require_data(rv); plot_m(r$stklen()) })
+  rplot("plot_mat", { require_data(rv); plot_mat(r$stklen()) })
+  rplot("plot_lw", { require_data(rv); plot_lw(r$stklen()) })
 
   # ---- fishery: one row per gear in the file ----
   output$gear_rows <- renderUI({

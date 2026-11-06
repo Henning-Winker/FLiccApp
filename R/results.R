@@ -11,18 +11,18 @@ results_ui <- function() {
             column(3, radioButtons("res_by", "Show", c("By gear" = "gear", "All gears pooled" = "all"))),
             column(5, uiOutput("res_years_ui"))
           ),
-          plotOutput("plot_len_fit", height = 460),
+          plot_dl("plot_len_fit", 460),
           p(class = "note", "The line is the model and the bars are the data.")),
         fluidRow(
           box(width = 6, title = "Selectivity by gear",
-            plotOutput("plot_sel_fit", height = 300),
+            plot_dl("plot_sel_fit", 300),
             p(class = "note", "Share of fish caught at each length."),
             tableOutput("sel_table"),
             dl_btn("dl_sel")),
           box(width = 6, title = "Spawning potential ratio (SPR) by year",
             checkboxInput("spr_ref", "Show reference lines (target from Setup, 20% and 10%)", TRUE),
             checkboxInput("spr_ci", "Show 95% interval", TRUE),
-            plotOutput("plot_spr_fit", height = 340),
+            plot_dl("plot_spr_fit", 340),
             p(class = "note", "Spawning output per recruit at each year's fishing level, relative to the unfished stock."),
             dl_btn("dl_spr"))
         )
@@ -35,13 +35,13 @@ results_ui <- function() {
           dl_btn("dl_conv")),
         box(width = 12, title = "Residuals by length and year (3 or more years)",
           checkboxInput("res_coh", "Show year-class growth tracks", TRUE),
-          plotOutput("plot_res_bubble", height = 360),
+          plot_dl("plot_res_bubble", 360),
           p(class = "note", "One-step-ahead (OSA) residuals. Blue: more fish than expected. Red: fewer.")),
         box(width = 12, title = "Residuals by length, by year and gear",
           fluidRow(
             column(5, uiOutput("res_len_years_ui")),
             column(3, checkboxInput("res_pool", "Pool selected years", FALSE))),
-          plotOutput("plot_res_len", height = 420),
+          plot_dl("plot_res_len", 420),
           p(class = "note", "Bars above zero: more fish than expected at that length. Pool selected years sums the residuals of the years chosen above."),
           dl_btn("dl_resid"))
       )
@@ -62,13 +62,13 @@ results_server <- function(input, output, session, rv, r) {
     selectInput("res_years", "Years", choices = yrs, selected = utils::tail(yrs, 4), multiple = TRUE)
   })
 
-  output$plot_len_fit <- renderPlot({
+  rplot("plot_len_fit", {
     fit <- r$fit()
     yrs <- if (length(input$res_years)) as.numeric(input$res_years) else NULL
     plot_len(fit, year = yrs, by_gear = identical(input$res_by, "gear"))
   })
 
-  output$plot_sel_fit <- renderPlot(plot_sel(r$fit()))
+  rplot("plot_sel_fit", plot_sel(r$fit()))
 
   sel_df <- reactive({
     fit <- r$fit()
@@ -87,7 +87,7 @@ results_server <- function(input, output, session, rv, r) {
   csv_dl(output, "dl_sel", sel_df, function() paste0(run_tag(rv), "_selectivity"))
   csv_dl(output, "dl_spr", function() spr_df(r$fit()), function() paste0(run_tag(rv), "_SPR_by_year"))
 
-  output$plot_spr_fit <- renderPlot({
+  rplot("plot_spr_fit", {
     fit <- r$fit()
     tg <- (input$target %||% 40) / 100
     plot_spr(fit, ci = isTRUE(input$spr_ci), reflines = isTRUE(input$spr_ref),
@@ -152,7 +152,7 @@ results_server <- function(input, output, session, rv, r) {
     resid_flicc(fit, type = "osa")
   })
 
-  output$plot_res_bubble <- renderPlot({
+  rplot("plot_res_bubble", {
     fit <- r$fit()
     res <- resid_osa()
     nyr <- length(unique(res$year))
@@ -168,7 +168,7 @@ results_server <- function(input, output, session, rv, r) {
     selectInput("res_len_years", "Years", choices = yrs, selected = utils::tail(yrs, 3), multiple = TRUE)
   })
 
-  output$plot_res_len <- renderPlot({
+  rplot("plot_res_len", {
     res <- resid_osa()
     yrs <- if (length(input$res_len_years)) as.numeric(input$res_len_years) else NULL
     plot_resid_len(res, year = yrs, by_gear = TRUE, pool_years = isTRUE(input$res_pool))
