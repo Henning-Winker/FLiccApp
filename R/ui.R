@@ -6,15 +6,14 @@ app_sidebar <- function() {
     sidebarMenu(
       id = "step",
       menuItem("Introduction", tabName = "intro", selected = TRUE),
-      menuItem("Tool", startExpanded = FALSE,
-        menuSubItem("1  Setup *", tabName = "setup"),
-        menuSubItem("2  Explore data", tabName = "explore"),
-        menuSubItem("3  Model results *", tabName = "results"),
-        menuSubItem("4  Compare models", tabName = "compare"),
-        menuSubItem("5  Selectivity (advanced)", tabName = "selectivity"),
-        menuSubItem("6  Test assumptions (advanced)", tabName = "test"),
-        menuSubItem("7  Management *", tabName = "management"),
-        menuSubItem("8  Indicators", tabName = "indicators"))
+      menuItem("1  Setup *", tabName = "setup"),
+      menuItem("2  Explore data", tabName = "explore"),
+      menuItem("3  Model results *", tabName = "results"),
+      menuItem("4  Compare models", tabName = "compare"),
+      menuItem("5  Selectivity (advanced)", tabName = "selectivity"),
+      menuItem("6  Test assumptions (advanced)", tabName = "test"),
+      menuItem("7  Management *", tabName = "management"),
+      menuItem("8  Indicators", tabName = "indicators")
     ),
     conditionalPanel(condition = "input.step != 'intro'",
       div(style = "padding: 4px 16px;",
