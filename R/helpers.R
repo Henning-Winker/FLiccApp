@@ -17,33 +17,20 @@ example_long <- function() {
 # Read an uploaded csv and return list(ok, df, msg).
 # The file needs: length (lower bin edge, cm), year, gear, count.
 read_upload <- function(path) {
-  df <- tryCatch(read.csv(path, stringsAsFactors = FALSE, check.names = FALSE),
-                 error = function(e) NULL)
-  if (is.null(df) || nrow(df) == 0)
-    return(list(ok = FALSE, msg = "The file could not be read as a csv table."))
-  names(df) <- tolower(trimws(names(df)))
-  pick <- function(cands) { hit <- intersect(cands, names(df)); if (length(hit)) hit[1] else NA }
-  cl <- pick(c("len", "length", "length_cm", "bin", "bin_length"))
-  cy <- pick(c("year", "sample_year"))
-  cg <- pick(c("qname", "gear", "fleet", "unit"))
-  cn <- pick(c("data", "count", "counts", "n", "freq", "frequency", "fish"))
-  miss <- c(len = cl, year = cy, gear = cg, count = cn)
-  if (anyNA(miss))
-    return(list(ok = FALSE, msg = paste0("Column not found: ",
-      paste(names(miss)[is.na(miss)], collapse = ", "),
-      ". The file needs bin length (cm), sample year, gear, and fish count.")))
-  out <- data.frame(len = suppressWarnings(as.numeric(df[[cl]])),
-                    year = suppressWarnings(as.numeric(df[[cy]])),
-                    qname = as.character(df[[cg]]),
-                    data = suppressWarnings(as.numeric(df[[cn]])),
-                    stringsAsFactors = FALSE)
-  if (anyNA(out$len) || anyNA(out$year))
-    return(list(ok = FALSE, msg = "Length and year must be numbers, with no blanks."))
-  if (anyNA(out$data))
-    return(list(ok = FALSE, msg = "Some fish counts are blank or not numbers. Use 0 where no fish were measured."))
-  if (any(out$data < 0))
-    return(list(ok = FALSE, msg = "Fish counts cannot be negative."))
-  list(ok = TRUE, df = out)
+  notes <- character(0)
+  lfd <- tryCatch(
+    withCallingHandlers(
+      FLicc::lfd_flicc(path, verbose = FALSE),
+      message = function(m) {
+        notes <<- c(notes, trimws(conditionMessage(m)))
+        invokeRestart("muffleMessage")
+      }),
+    error = function(e) e)
+  if (inherits(lfd, "error"))
+    return(list(ok = FALSE, msg = conditionMessage(lfd)))
+  df <- as.data.frame(lfd)[, c("len", "year", "qname", "data")]
+  df$qname <- as.character(df$qname)
+  list(ok = TRUE, df = df, notes = notes)
 }
 
 preview_text <- function(df) {

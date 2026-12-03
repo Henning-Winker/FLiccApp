@@ -45,6 +45,8 @@ data_server <- function(input, output, session, rv, r) {
       return()
     }
     rv$long <- res$df
+    if (length(res$notes))
+      showNotification(paste(res$notes, collapse = "\n"), type = "message", duration = 20)
     rv$source <- "upload"
     rv$file_name <- input$file$name
     updateCheckboxInput(session, "use_example", value = FALSE)
