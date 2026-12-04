@@ -1,0 +1,135 @@
+---
+title: "User guide: the app's alfonsino run in a script"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{User guide: the app's alfonsino run in a script}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5,
+                      out.width = "100%", dpi = 96, message = FALSE, warning = FALSE)
+```
+
+Each step of the app calls an FLicc function. This guide runs the app's
+example (splendid alfonsino, *Use example data* in Setup) with all other
+settings at the app's defaults, and repeats it step by step in a script with
+the same calls. The results are those the app shows for Run 1. The
+[FLicc user guide](https://henning-winker.github.io/FLicc/FLicc_user_guide.html)
+describes each function and its options in full.
+
+```{r load}
+library(FLCore)
+library(FLicc)
+library(FLiccApp)
+```
+
+## 1. Setup
+
+### Data
+
+The example is the `alfonsino` dataset in FLicc: length compositions of a
+trawl and a gillnet fishery, 2013 to 2024. The app reads uploaded files with
+`lfd_flicc()`; here we read the example file that `fliccapp_templates()`
+copies (the same file the app offers in Setup).
+
+```{r data}
+f <- fliccapp_templates(tempdir(), overwrite = TRUE)
+head(read.csv(f[grepl("alfonsino", f)]))
+lfd <- lfd_flicc(f[grepl("alfonsino", f)], verbose = FALSE)
+names(lfd)
+```
+
+### Life history
+
+The values the app fills in for the example: L∞, k, M, L50 and the
+length–weight parameters a and b (lengths in cm, weight in kg). `stocklen()`
+builds the length-structured stock, with constant natural mortality (the app's
+default M model).
+
+```{r lh}
+lh <- FLPar(linf = 55.7, k = 0.08, M = 0.162, L50 = 31.1859,
+            a = 4.721956e-06, b = 3.146168)
+stk <- stocklen(lfd, lh, m_model = "constant")
+```
+
+### Fishery and model options
+
+Both gears start with S-shaped (logistic) selectivity. The trawl takes 95% of
+the catch (by weight) and the gillnet 5%. The model options are the app's
+defaults: growth-type groups, CVL = 0.1, the Dirichlet-multinomial
+observation model with saturating weighting, and a random walk in F with
+σF = 0.3.
+
+```{r settings}
+sel <- c("logistic", "logistic")
+shares <- c(0.95, 0.05)
+settings <- list(CVL = 0.1, pop_model = "gtg", obs_model = "dm", dm_theta = "saturating",
+                 sigmaF = 0.3, catch_units = "weight")
+```
+
+## 2. Explore data
+
+```{r explore}
+plot_lfd(lfd, type = "relmax")
+plot_lfdn(lfd)
+```
+
+## Run model
+
+```{r fit}
+fit <- fiticc(lfd, stk, sel_fun = sel, catch_by_gear = shares,
+              settings = settings, n_restart = 5, verbose = FALSE)
+flicc_convergence(fit)
+```
+
+## 3. Model results
+
+SPR by year with its 95% interval, the 40% target and the 20% and 10% limits:
+
+```{r spr}
+plot_spr(fit, ci = TRUE, reflines = TRUE, ref_levels = c(0.4, 0.2, 0.1))
+```
+
+Fits to the length compositions in the last four years, and the fitted
+selectivity:
+
+```{r fits, fig.height = 6}
+plot_len(fit, year = 2021:2024, by_gear = TRUE)
+```
+
+```{r sel}
+plot_sel(fit)
+```
+
+One-step-ahead residuals:
+
+```{r resid, fig.height = 5}
+res <- resid_flicc(fit, type = "osa")
+plot_resid_bubble(res, fit = fit)
+```
+
+## 7. Management
+
+Current F and SPR, and the F that gives SPR = 40% (F\*), with steepness 0.7
+(the app's default; SPR and F/F\* do not depend on steepness).
+
+```{r management}
+fcur <- as.numeric(fcur_flicc(fit))[1]
+fstar <- as.numeric(fspr_flicc(fit, spr = 40, input = "F"))[1]
+c(Fcur = fcur, SPR = as.numeric(sprcur_flicc(fit))[1], Fstar = fstar, `Fcur/F*` = fcur / fstar)
+eq <- eqstklen(fit, s = 0.7, spr.tgt = 40)
+plot_eqcurves(eq, reflines = c(0.4, 0.2, 0.1), s = 0.7)
+```
+
+## 8. Indicators
+
+Length-based indicators of the SPR target alongside the model (threshold
+0.75, the app's default):
+
+```{r indicators}
+plot_LBIspr(fit, spr = 40, thresh = 0.75)
+```

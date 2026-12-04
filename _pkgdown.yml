@@ -1,0 +1,48 @@
+url: https://henning-winker.github.io/FLiccApp/
+
+template:
+  bootstrap: 5
+  bootswatch: flatly
+
+home:
+  links:
+  - text: FLicc user guide
+    href: https://henning-winker.github.io/FLicc/FLicc_user_guide.html
+  - text: FLicc on GitHub
+    href: https://github.com/Henning-Winker/FLicc
+
+navbar:
+  structure:
+    left: [intro, guide, articles, reference, news]
+    right: [search, github]
+  components:
+    guide:
+      text: How the app works
+      href: articles/fliccapp-00-how-it-works.html
+    articles:
+      text: Guides
+      menu:
+      - text: How the app works
+        href: articles/fliccapp-00-how-it-works.html
+      - text: Install and start the app
+        href: articles/fliccapp-01-install.html
+      - text: "User guide: the app's alfonsino run in a script"
+        href: articles/fliccapp-02-user-guide.html
+      - text: -------
+      - text: FLicc user guide
+        href: https://henning-winker.github.io/FLicc/FLicc_user_guide.html
+      - text: FLicc introductory vignette
+        href: https://henning-winker.github.io/FLicc/FLicc_intro_vignette.html
+
+articles:
+- title: Guides
+  contents:
+  - fliccapp-00-how-it-works
+  - fliccapp-01-install
+  - fliccapp-02-user-guide
+
+reference:
+- title: App
+  contents:
+  - run_app
+  - fliccapp_templates
