@@ -11,19 +11,19 @@ A step-by-step Shiny app for length-based stock assessment with FLicc, the multi
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://henning-winker.github.io/FLiccApp/}
-  \item \url{https://github.com/Henning-Winker/FLiccApp}
-  \item Report bugs at \url{https://github.com/Henning-Winker/FLiccApp/issues}
+  \item \url{https://sschirico.github.io/FLiccApp/}
+  \item \url{https://github.com/sschirico/FLiccApp}
+  \item Report bugs at \url{https://github.com/sschirico/FLiccApp/issues}
 }
 
 }
 \author{
-\strong{Maintainer}: Henning Winker \email{henning.winker@fao.org}
+\strong{Maintainer}: Henning Winker \email{henning.winker@fao.org} (affiliation: Food and Agriculture Organization of the United Nations (FAO))
 
 Authors:
 \itemize{
-  \item Henning Winker \email{henning.winker@fao.org}
-  \item Sophia Chirico
+  \item Henning Winker \email{henning.winker@fao.org} (affiliation: Food and Agriculture Organization of the United Nations (FAO))
+  \item Sophia Chirico (affiliation: Food and Agriculture Organization of the United Nations (FAO))
 }
 
 Other contributors:

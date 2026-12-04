@@ -21,5 +21,10 @@
   line-art alternative (`art = "marine.svg"`).
 * `dev/templates/`: banner template (PNG and HTML), the banner picture, the
   line-art version and the full Start here page layout.
+* Install from the R-universe (`install.packages("FLiccApp", repos = ...)`,
+  binaries, no compiler needed); shiny, shinydashboard and commonmark are now
+  imported, so they install with the package.
+* Authors: Sophia Chirico and Henning Winker (FAO). Home repository and
+  website moved to `sschirico/FLiccApp` and <https://sschirico.github.io/FLiccApp/>.
 * `dev/start_here_and_site_pattern.md`: the layout of the Start here page and
   the package website, for reuse in other apps.

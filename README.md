@@ -8,20 +8,23 @@ the model, compare runs and ensembles, and read the spawning potential ratio
 (SPR), F relative to the SPR target and length-based indicators. The app calls
 the FLicc functions, so every step can be repeated in a script.
 
-Website: <https://henning-winker.github.io/FLiccApp/>
+Website: <https://sschirico.github.io/FLiccApp/>
 
 ![The FLicc workflow: inputs, the three model components of fiticc() and outputs.](man/figures/flicc-workflow.svg)
 
 ## Install
 
 ```r
-install.packages(c("remotes", "shiny", "shinydashboard", "commonmark"))
-install.packages(c("FLCore", "ggplotFL"), repos = "https://flr.r-universe.dev")
-remotes::install_github("Henning-Winker/FLiccApp")   # also installs FLicc
+repos <- c(hw   = "https://henning-winker.r-universe.dev",
+           flr  = "https://flr.r-universe.dev",
+           CRAN = "https://cloud.r-project.org")
+install.packages("FLiccApp", repos = repos)   # also installs FLicc, FLCore and shiny
 ```
 
-FLicc needs TMB, which compiles C++ code: Rtools on Windows, the Xcode
-command-line tools on macOS.
+These are ready-made binaries for Windows, macOS and Linux: no Rtools, Xcode or
+compiler needed. The development version from GitHub:
+`remotes::install_github("sschirico/FLiccApp")` (FLicc then compiles TMB
+code: Rtools on Windows, Xcode command-line tools on macOS).
 
 ## Start
 
@@ -49,9 +52,9 @@ alfonsino example file.
 
 ## Guides
 
-- [How the app works](https://henning-winker.github.io/FLiccApp/articles/fliccapp-00-how-it-works.html): the app's guide, step by step.
-- [Install and start the app](https://henning-winker.github.io/FLiccApp/articles/fliccapp-01-install.html), with troubleshooting.
-- [User guide](https://henning-winker.github.io/FLiccApp/articles/fliccapp-02-user-guide.html): the app's alfonsino run repeated in a script.
+- [How the app works](https://sschirico.github.io/FLiccApp/articles/fliccapp-00-how-it-works.html): the app's guide, step by step.
+- [Install and start the app](https://sschirico.github.io/FLiccApp/articles/fliccapp-01-install.html), with troubleshooting.
+- [User guide](https://sschirico.github.io/FLiccApp/articles/fliccapp-02-user-guide.html): the app's alfonsino run repeated in a script.
 - [FLicc user guide](https://henning-winker.github.io/FLicc/FLicc_user_guide.html): the model, its options and diagnostics.
 
 ## Files

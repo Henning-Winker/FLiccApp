@@ -2,10 +2,12 @@ Package: FLiccApp
 Type: Package
 Title: Shiny App for FLicc Length-Interval Catch-Curve Assessment
 Version: 0.1.1
+Date: 2026-12-04
 Authors@R: c(
-    person("Henning", "Winker", email = "henning.winker@fao.org",
-           role = c("aut", "cre")),
-    person("Sophia", "Chirico", role = "aut"),
+    person("Sophia", "Chirico", role = "aut",
+           comment = c(affiliation = "Food and Agriculture Organization of the United Nations (FAO)")),
+    person("Henning", "Winker", email = "henning.winker@fao.org", role = c("aut", "cre"),
+           comment = c(affiliation = "Food and Agriculture Organization of the United Nations (FAO)")),
     person("Food and Agriculture Organization of the United Nations", role = "cph"))
 Description: A step-by-step Shiny app for length-based stock assessment with
     FLicc, the multi-gear length-interval catch-curve and per-recruit model in
@@ -21,21 +23,21 @@ Depends:
 Imports:
     FLicc,
     FLCore,
+    commonmark,
     ggplot2,
     grDevices,
+    shiny,
+    shinydashboard,
     stats,
     utils
 Suggests:
-    shiny,
-    shinydashboard,
-    commonmark,
     knitr,
     rmarkdown
 Remotes:
     Henning-Winker/FLicc,
     flr/FLCore
-URL: https://henning-winker.github.io/FLiccApp/, https://github.com/Henning-Winker/FLiccApp
-BugReports: https://github.com/Henning-Winker/FLiccApp/issues
+URL: https://sschirico.github.io/FLiccApp/, https://github.com/sschirico/FLiccApp
+BugReports: https://github.com/sschirico/FLiccApp/issues
 Roxygen: list(markdown = TRUE)
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.2

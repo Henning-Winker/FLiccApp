@@ -6,9 +6,9 @@ links <- list(
   flicc_gh   = "https://github.com/Henning-Winker/FLicc",
   flicc_ug   = "https://henning-winker.github.io/FLicc/FLicc_user_guide.html",
   flicc_intro = "https://henning-winker.github.io/FLicc/FLicc_intro_vignette.html",
-  app_gh     = "https://github.com/Henning-Winker/FLiccApp",
-  app_site   = "https://henning-winker.github.io/FLiccApp/",
-  app_ug     = "https://henning-winker.github.io/FLiccApp/articles/fliccapp-02-user-guide.html"
+  app_gh     = "https://github.com/sschirico/FLiccApp",
+  app_site   = "https://sschirico.github.io/FLiccApp/",
+  app_ug     = "https://sschirico.github.io/FLiccApp/articles/fliccapp-02-user-guide.html"
 )
 
 guide_sections <- function() {

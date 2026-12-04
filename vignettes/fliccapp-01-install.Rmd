@@ -11,13 +11,35 @@ vignette: >
 
 ## Install
 
-FLiccApp installs FLicc and FLCore from GitHub as dependencies. The app itself
-needs `shiny`, `shinydashboard` and `commonmark`.
+Install from the R-universe, which has ready-made binaries for Windows, macOS
+and Linux (no Rtools, Xcode or compiler needed). All three repositories are
+needed: FLiccApp and FLicc come from the first, the FLR packages (FLCore,
+ggplotFL) from the second, everything else (shiny, shinydashboard, TMB, ...)
+from CRAN.
 
 ```{r, eval = FALSE}
-install.packages(c("remotes", "shiny", "shinydashboard", "commonmark"))
+repos <- c(hw   = "https://henning-winker.r-universe.dev",
+           flr  = "https://flr.r-universe.dev",
+           CRAN = "https://cloud.r-project.org")
+install.packages("FLiccApp", repos = repos)
+```
+
+To avoid typing the repositories every time, put the `options(repos = ...)`
+line in your `.Rprofile` (`usethis::edit_r_profile()`):
+
+```{r, eval = FALSE}
+options(repos = c(hw   = "https://henning-winker.r-universe.dev",
+                  flr  = "https://flr.r-universe.dev",
+                  CRAN = "https://cloud.r-project.org"))
+```
+
+### Development version
+
+The newest code from GitHub is installed from source:
+
+```{r, eval = FALSE}
 install.packages(c("FLCore", "ggplotFL"), repos = "https://flr.r-universe.dev")
-remotes::install_github("Henning-Winker/FLiccApp")   # also installs FLicc
+remotes::install_github("sschirico/FLiccApp")   # also installs FLicc
 ```
 
 FLicc fits its models with TMB, which compiles C++ code when FLicc is installed
@@ -54,11 +76,10 @@ and `.rds` files holding `FLQuants`, and says what it converted.
 
 ## Update
 
-When a new version of FLicc or of the app is released, reinstall and restart R:
+When a new version of FLicc or of the app is released, update and restart R:
 
 ```{r, eval = FALSE}
-remotes::install_github("Henning-Winker/FLicc")
-remotes::install_github("Henning-Winker/FLiccApp")
+update.packages(ask = FALSE, repos = repos)
 ```
 
 ## Troubleshooting
@@ -66,7 +87,7 @@ remotes::install_github("Henning-Winker/FLiccApp")
 | Message | Cause and fix |
 |---|---|
 | `could not find function "app_body"` | the app's files were run line by line, so the files in `inst/app/R` were not loaded. Start the app with `run_app()`. |
-| `The app needs: ...` | install the packages named: `install.packages(c("shiny", "shinydashboard", "commonmark"))`. |
-| `there is no package called 'FLCore'` | install FLCore and ggplotFL from the FLR repository (see Install). |
-| `This needs a newer FLicc package ...` | update FLicc from GitHub (see Update). |
+| `there is no package called 'FLCore'` or `package 'FLiccApp' is not available` | include all three repositories in `repos` (see Install). |
+| `This needs a newer FLicc package ...` | update the packages (see Update). |
+| Installation asks to compile from source | answer **No** to install the ready-made binary. |
 | Plots do not appear (Linux) | `ragg` or the cairo libraries do not load; `run_app()` falls back to the base png device and says how to repair it. |
