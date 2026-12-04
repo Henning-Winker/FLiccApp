@@ -1,26 +1,19 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,600,700" rel="stylesheet">
-<style>
-body { margin: 0; padding: 24px; background: #ecf0f5; font-family: 'Source Sans Pro', 'Segoe UI', Helvetica, Arial, sans-serif; }
-.hero { position: relative; overflow: hidden; color: #fff; border-radius: 10px; padding: 30px 34px 28px;
-  background: url('../../inst/app/www/hero-sea.svg') no-repeat right bottom / auto 100%,
-              url('../../inst/app/www/hero-squid.svg') no-repeat 48% 92% / auto 38%,
-              radial-gradient(ellipse at 78% 20%, rgba(96,165,250,0.28) 0%, rgba(96,165,250,0) 55%),
-              linear-gradient(180deg, #0f5a92 0%, #0b4a7d 55%, #083a64 100%);
-  box-shadow: 0 2px 6px rgba(15,23,42,0.22); min-height: 210px; box-sizing: border-box; }
-.hero > * { position: relative; max-width: 62%; }
-.hero h1 { font-size: 30px; font-weight: 700; margin: 4px 0 10px; letter-spacing: -0.3px; }
-.kicker { text-transform: uppercase; letter-spacing: 2px; font-size: 12px; font-weight: 700; color: #93c5fd; }
-.lead { font-size: 17px; line-height: 1.5; color: #dbeafe; margin: 0 0 18px; }
-.actions { display: flex; gap: 12px; }
-.btn { background: #fff; color: #0b4a7d; font-weight: 700; height: 44px; line-height: 44px; padding: 0 24px; border-radius: 22px; font-size: 14px; }
-.ghost { color: #fff; border: 1px solid rgba(255,255,255,0.6); height: 42px; line-height: 42px; padding: 0 20px; border-radius: 22px; font-weight: 600; font-size: 14px; }
-.ph { border-bottom: 1px dashed rgba(219,234,254,0.6); }
-</style></head><body>
-<div class="hero">
-  <div class="kicker"><span class="ph">FIELD OR METHOD FAMILY</span></div>
-  <h1><span class="ph">MODEL: one-line title of the method</span></h1>
-  <p class="lead"><span class="ph">One sentence: what the app estimates, from which data, for which situations (for example one or several gears and years).</span></p>
-  <div class="actions"><span class="btn">&#9654;&nbsp; Start: 1 Setup</span><span class="ghost">&#128214;&nbsp;App website</span></div>
-</div>
+<!-- Banner mock-up for other apps. Edit the text; the art and CSS are the app's own files. -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="../../inst/app/www/marine.css">
+<style>body { margin: 0; padding: 8px 24px; background: #ecf0f5; font-family: 'Source Sans Pro', 'Segoe UI', Helvetica, Arial, sans-serif; }</style>
+</head><body>
+<section class="marine-hero">
+  <div class="marine-copy">
+    <div class="marine-family">Field or method family</div>
+    <h1>MODEL: one-line title of the method</h1>
+    <p>One sentence: what the app estimates, from which data, for which situations (for example one or several gears and years).</p>
+    <div class="marine-actions">
+      <button class="marine-start"><i class="fa fa-play"></i> Start: 1 Setup</button>
+      <a class="marine-link" href="#"><i class="fa fa-book-open"></i> App website</a>
+    </div>
+  </div>
+  <img class="marine-art" src="../../inst/app/www/marine-banner.webp" alt="" aria-hidden="true">
+</section>
 </body></html>

@@ -14,9 +14,12 @@
 
 # FLiccApp 0.1.1
 
-* Start here banner restyled in deep ocean blue with line-art sea life:
-  tuna, a school of fish and a shrimp on the right (`inst/app/www/hero-sea.svg`)
-  and a squid under the text (`hero-squid.svg`); the art is hidden on narrow
-  screens.
+* New Start here banner (`marine_hero()`, `www/marine.css`): deep-blue picture of
+  a tuna, a prawn and a squid (`www/marine-banner.webp`) to the right of the
+  text, fading in from the left and top; text and buttons stay live HTML; the
+  picture moves under the text on narrow screens. `www/marine.svg` is a
+  line-art alternative (`art = "marine.svg"`).
+* `dev/templates/`: banner template (PNG and HTML), the banner picture, the
+  line-art version and the full Start here page layout.
 * `dev/start_here_and_site_pattern.md`: the layout of the Start here page and
   the package website, for reuse in other apps.

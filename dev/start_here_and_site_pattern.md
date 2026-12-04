@@ -1,6 +1,6 @@
 # Start here page and package website: a pattern for FLR Shiny apps
 
-How FLiccApp is built, so that other apps (JABBA3App, FLOSS, FLRef …) can share its layout. FLiccApp follows the package layout of JABBA3App and adds a **Start here** landing page. Last updated 4 Dec 2026 (FLiccApp PR #1, plus the restyled banner on branch `start-here-style`).
+How FLiccApp is built, so that other apps (JABBA3App, FLOSS, FLRef …) can share its layout. FLiccApp follows the package layout of JABBA3App and adds a **Start here** landing page. Last updated 4 Dec 2026 (FLiccApp PR #1, plus the marine banner on branch `start-here-style`).
 
 ---
 
@@ -50,19 +50,21 @@ Rules:
 - `start_here_ui(s)`, `guide_ui()`.
 - `guide_server()`: `observeEvent(input$go_setup, updateTabItems(session, "step", "setup"))`, plus the same for the second button.
 
-**Banner (hero):**
-- A small capitals kicker (field), an H1 naming the model, one sentence saying what it estimates from what, and two buttons: a white pill "Start: 1 Setup" (`actionButton`) and a ghost pill linking to the app website.
-- **Colour:** deep ocean blue, in the style of the NFIFM Toolbox concept note. A vertical gradient `#0f5a92 → #0b4a7d → #083a64` with a soft light patch upper right. Kicker `#93c5fd`, lead text `#dbeafe`.
-- **Art (two background layers, both white line art, `stroke="#dbeafe"`, about 1.5–2 px, varying opacity):**
-  - `www/hero-sea.svg`, anchored right-bottom at 100% of the banner's height (`preserveAspectRatio="xMaxYMax meet"`). It holds a tuna facing right, a school of four small fish above it, a shrimp facing left, seaweed, coral, waves, bubbles and dots.
-    - **Tuna:** both dorsal fins and the anal fin rise at the front and sweep back toward the tail, with finlets along the back and belly of the tail stalk, a crescent (lunate) tail, and a long pectoral fin pointing back.
-    - **Shrimp:** long antennae sweeping up and to the left, a serrated rostrum, a segmented abdomen curling down to a tail fan, walking legs and swimmerets.
-  - `www/hero-squid.svg`, placed in the open space under the lead text, right of the buttons: `no-repeat 48% 92% / auto 38%`. The mantle tip points right and the arms trail left.
-  - The text is limited to 62% of the width so it never overlaps the main art.
-  - The art follows the NFIFM Toolbox concept note's banner (Nov 2026) in style only; all drawings are new.
-- **Narrow screens:** below 1100 px the art layer is dropped (gradient only) and the text uses the full width.
-- **No FAO or UN logo for now** (the user's decision, 4 Dec 2026). If one is added later, it needs FAO clearance and goes in its own layer, not in the art SVG.
-- To change the art for another app, swap the creatures (for example tuna and shark for JABBA, a sampling boat and measuring board for FLOSS) and keep the same stroke colour and line weights.
+**Banner (marine hero):** `marine_hero(family, title, description, start_id, website, art)` in `guide.R`, styled by `www/marine.css`. The structure comes from the *shiny-marine-template* (4 Dec 2026): text, links and buttons are native HTML/Shiny elements, and the picture is a separate `<img>`.
+- **Picture:** `www/marine-banner.webp` (1453×444, 75 KB). It's the right-hand part of the text-free banner image supplied on 4 Dec 2026, cropped from x = 700 and with its rounded corners filled in.
+  - It shows a tuna facing right (fins sweeping back, finlets, crescent tail), a prawn facing left, a squid with trailing arms, a school of small fish, dashed current lines, waves and coral.
+  - The full text-free image is kept as `dev/templates/start_here_banner_background.png`.
+  - If the image was AI-generated, check that the tool's terms allow use in an FAO product before release.
+  - The hand-drawn SVG alternative stays in `www/marine.svg`: use `marine_hero(..., art = "marine.svg")`.
+- **Layout:** text (`.marine-copy`) takes 48% of the width. The picture is bottom-right with `max-width: 55%` and `max-height: 100%`, so it keeps its shape and is never cropped. Because the image box *is* the picture, the fades fall on its real edges.
+- **Fades:** two masks, intersected: from the left (transparent → opaque over 14%) and from the top (over 16%).
+- **Colour:** the banner background is a vertical gradient sampled from the picture's own left edge (`#0e5895 → #004f8d → #014a87 → #014681 → #06417b`), plus a soft light patch upper left, so the picture blends in with no visible seam. Kicker `#b0d7ef`, lead `#e0edf7`. Type sizes scale with the window (`clamp()`).
+- **Smaller screens:**
+  - 1100 px and below: text 60%, picture up to 60% at opacity 0.45, behind the end of the text.
+  - 700 px and below: the text takes the full width and the picture sits in a 125 px strip underneath.
+  - Checked at 1920, 1500, 1000 and 640 px.
+- **No FAO or UN logo for now** (the user's decision, 4 Dec 2026). If one is added later, it needs FAO clearance and goes in its own element.
+- **Reuse:** copy `marine_hero()`, `marine.css` and `marine-banner.webp`, add `tags$head(tags$link(rel = "stylesheet", href = "marine.css"))` to the UI, and call `marine_hero(...)` with the app's own wording and `start_id`. For a different picture, crop the art from a text-free banner of the same style, then re-sample its left-edge colours for the gradient in `marine.css`.
 
 **Workflow diagram:** `www/flicc-workflow.svg`, viewBox 1120×560, three columns.
 - **INPUTS:** white cards with a teal accent bar and a round icon (`#0d9488`).
@@ -88,25 +90,7 @@ The app finds sections by heading, so keep the names. Start the file with an HTM
 ```css
 /* Start here */
 .start { max-width: 1280px; margin: 0 auto; }
-.hero { position: relative; overflow: hidden; color: #fff; border-radius: 10px; padding: 30px 34px 28px; margin: 4px 0 18px;
-        background: url('hero-sea.svg') no-repeat right bottom / auto 100%,
-                      url('hero-squid.svg') no-repeat 48% 92% / auto 38%,
-                    radial-gradient(ellipse at 78% 20%, rgba(96,165,250,0.28) 0%, rgba(96,165,250,0) 55%),
-                    linear-gradient(180deg, #0f5a92 0%, #0b4a7d 55%, #083a64 100%);
-        box-shadow: 0 2px 6px rgba(15,23,42,0.22); min-height: 210px; }
-.hero > * { position: relative; max-width: 62%; }
-@media (max-width: 1100px) { .hero { background: radial-gradient(ellipse at 78% 20%, rgba(96,165,250,0.28) 0%, rgba(96,165,250,0) 55%),
-                                                linear-gradient(180deg, #0f5a92 0%, #0b4a7d 55%, #083a64 100%); }
-                             .hero > * { max-width: 100%; } }
-.hero h1 { font-size: 30px; font-weight: 700; margin: 4px 0 10px; letter-spacing: -0.3px; }
-.hero-kicker { text-transform: uppercase; letter-spacing: 2px; font-size: 12px; font-weight: 700; color: #93c5fd; }
-.hero-lead { font-size: 17px; line-height: 1.5; color: #dbeafe; margin-bottom: 18px; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.btn-hero { background: #fff; color: #0b4a7d; border: 0; font-weight: 700; height: 44px; padding: 0 24px; border-radius: 22px; }
-.btn-hero:hover, .btn-hero:focus { background: #dbeafe; color: #0b4a7d; }
-.btn-ghost { color: #fff; border: 1px solid rgba(255,255,255,0.6); height: 44px; line-height: 42px; padding: 0 20px;
-             border-radius: 22px; font-weight: 600; text-decoration: none; }
-.btn-ghost:hover, .btn-ghost:focus { color: #fff; background: rgba(255,255,255,0.12); text-decoration: none; }
+/* banner: see www/marine.css (linked in tags$head) */
 .start .box { border-radius: 8px; }
 .start .guide { font-size: 15px; line-height: 1.55; }
 .lcards { display: flex; flex-direction: column; gap: 8px; }
@@ -128,8 +112,10 @@ The app finds sections by heading, so keep the names. Start the file with an HTM
 
 **Template images** (`dev/templates/`):
 - `start_here_banner_template.png`: the banner with placeholder text (field, title, one-sentence lead, the two buttons) at 2× resolution.
-- `start_here_banner_template.html`: the source of that PNG. Open it in a browser and edit the text for a mock-up of another app.
-- `start_here_banner_art.png` and `start_here_banner_squid.png`: the two art layers on a transparent background (for slides, posters, or other apps).
+- `start_here_banner_template.html`: the source of that PNG. It uses the app's own `marine.css` and `marine-banner.webp`; open it in a browser and edit the text for a mock-up of another app.
+- `start_here_banner_background.png`: the full text-free banner image (2151×444).
+- `start_here_banner_art.png`: the cropped picture used in the app (as PNG).
+- `start_here_banner_lineart.png`: `marine.svg`, the line-art alternative, on a transparent background.
 - `start_here_page_layout.png`: the full FLicc Start here page, as the layout reference (banner → What it does + Links → workflow → The app + Start button).
 
 ## 3. Website (pkgdown)
@@ -166,7 +152,7 @@ The app finds sections by heading, so keep the names. Start the file with an HTM
 
 ## 5. Gotchas
 
-- **Quotes in the CSS:** inside `HTML("...")`, any `"` ends the R string. Use single quotes in CSS, e.g. `url('hero-sea.svg')`. One stray `"` stops the whole app with "Error sourcing ui.R".
+- **Quotes in the CSS:** inside `HTML("...")`, any `"` ends the R string. Use single quotes in CSS, e.g. `url('marine.svg')`, or keep the CSS in a separate file in `www/`, as `marine.css` does. One stray `"` stops the whole app with "Error sourcing ui.R".
 - **Non-ASCII in R files:** write `\u2013`, `\u203a` and similar escapes, not the characters themselves. Markdown and SVG files can stay UTF-8.
 - **R CMD check:** a locale warning ("cannot set en_US.UTF-8") comes from the container, not the package. Run with `LANG=C.UTF-8`.
 - **FLR packages:** `flr.r-universe.dev` redirects to a host that some proxies block. Fallback: `git clone github.com/flr/FLCore` (and ggplotFL), then `R CMD INSTALL`. The install vignette still tells users to use r-universe.

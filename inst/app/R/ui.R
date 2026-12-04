@@ -39,6 +39,7 @@ coming_soon <- function(title, text = "This step is built in a later stage.") {
 
 app_body <- function() {
   dashboardBody(
+    tags$head(tags$link(rel = "stylesheet", href = "marine.css")),
     tags$head(tags$style(HTML("
       .box { border-top-color: #3c8dbc; }
       .content-wrapper { background: #ecf0f5; }
@@ -52,25 +53,6 @@ app_body <- function() {
       .formatbox { border: 1px dashed #b9c3c9; background: #fafbfc; padding: 10px 12px; font-size: 13px; margin-top: 10px; }
       /* Start here */
       .start { max-width: 1280px; margin: 0 auto; }
-      .hero { position: relative; overflow: hidden; color: #fff; border-radius: 10px; padding: 30px 34px 28px; margin: 4px 0 18px;
-              background: url('hero-sea.svg') no-repeat right bottom / auto 100%,
-                          url('hero-squid.svg') no-repeat 48% 92% / auto 38%,
-                          radial-gradient(ellipse at 78% 20%, rgba(96,165,250,0.28) 0%, rgba(96,165,250,0) 55%),
-                          linear-gradient(180deg, #0f5a92 0%, #0b4a7d 55%, #083a64 100%);
-              box-shadow: 0 2px 6px rgba(15,23,42,0.22); min-height: 210px; }
-      .hero > * { position: relative; max-width: 62%; }
-      @media (max-width: 1100px) { .hero { background: radial-gradient(ellipse at 78% 20%, rgba(96,165,250,0.28) 0%, rgba(96,165,250,0) 55%),
-                                                      linear-gradient(180deg, #0f5a92 0%, #0b4a7d 55%, #083a64 100%); }
-                                   .hero > * { max-width: 100%; } }
-      .hero h1 { font-size: 30px; font-weight: 700; margin: 4px 0 10px; letter-spacing: -0.3px; }
-      .hero-kicker { text-transform: uppercase; letter-spacing: 2px; font-size: 12px; font-weight: 700; color: #93c5fd; }
-      .hero-lead { font-size: 17px; line-height: 1.5; color: #dbeafe; margin-bottom: 18px; }
-      .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-      .btn-hero { background: #fff; color: #0b4a7d; border: 0; font-weight: 700; height: 44px; padding: 0 24px; border-radius: 22px; }
-      .btn-hero:hover, .btn-hero:focus { background: #dbeafe; color: #0b4a7d; }
-      .btn-ghost { color: #fff; border: 1px solid rgba(255,255,255,0.6); height: 44px; line-height: 42px; padding: 0 20px;
-                   border-radius: 22px; font-weight: 600; text-decoration: none; }
-      .btn-ghost:hover, .btn-ghost:focus { color: #fff; background: rgba(255,255,255,0.12); text-decoration: none; }
       .start .box { border-radius: 8px; }
       .start .guide { font-size: 15px; line-height: 1.55; }
       .lcards { display: flex; flex-direction: column; gap: 8px; }

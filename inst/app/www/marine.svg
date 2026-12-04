@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g stroke="#a8d7e9" stroke-width="1" opacity=".28"><path d="M0 199Q75 181 150 202T300 199T450 202T640 190 M0 218Q80 199 160 219T320 216T480 220T640 209 M210 240Q190 205 205 180T199 149 M205 205q-25-10-25-29 M203 186q19-15 17-28 M555 240q-14-23 0-48 M550 221q-18-8-20-20 M553 211q18-8 22-24"/><g fill="#a8d7e9" stroke="none"><circle cx="110" cy="80" r="2"/><circle cx="460" cy="32" r="2"/><circle cx="590" cy="51" r="2"/><circle cx="384" cy="23" r="1.5"/></g></g>
+<!-- Tuna: lunate caudal fin, two dorsal fins, finlets, pectoral and anal fins -->
+<g transform="translate(175 30)" stroke="#c2e1f1" stroke-width="1.7" fill="#125079" fill-opacity=".35">
+<path d="M70 91Q45 77 19 43Q38 82 43 103Q37 125 19 161Q50 138 70 115Z"/>
+<path d="M126 74Q139 51 149 31Q163 39 175 66Z M196 65Q208 43 218 48L238 74Z M199 134Q215 152 234 154L226 126Z M143 135Q152 151 174 158L171 138Z"/>
+<path d="M111 79l-9-9-6 13 M92 85l-8-7-5 11 M78 91l-6-5-3 9 M111 127l-9 10-6-14 M92 121l-8 8-5-12 M78 116l-6 5-3-9"/>
+<path d="M60 99C98 90 129 65 189 65C239 65 276 78 300 101Q306 107 296 111L283 113Q294 117 290 120C256 137 221 144 178 140C122 137 89 116 60 109Z"/>
+<path d="M258 82Q242 103 259 130 M252 91Q242 109 251 122 M232 106Q211 100 179 110Q205 122 228 115Z M75 104Q143 96 186 96T246 98" fill="none"/><circle cx="276" cy="100" r="4.5"/><circle cx="277" cy="100" r="1.7" fill="#c2e1f1"/>
+</g>
+<!-- Squid: mantle, paired terminal fins, head and arms -->
+<g transform="translate(4 107) rotate(-17 90 45)" stroke="#c2e1f1" stroke-width="1.5" fill="#125079" fill-opacity=".35">
+<path d="M116 25Q137 6 169 27L185 42Q151 34 145 38 M116 57Q147 75 172 55L185 42Q155 48 145 45"/>
+<path d="M74 25C114 17 155 26 185 42C153 58 110 64 74 57Q65 42 74 25Z"/><path d="M74 30Q51 26 48 40Q48 55 74 53Z"/><circle cx="60" cy="39" r="4"/><circle cx="60" cy="39" r="1.5" fill="#c2e1f1"/><g fill="none"><path d="M51 33Q33 20 12 26 M49 38Q28 30 5 35 M49 43Q26 43 10 46 M50 48Q28 57 13 54 M56 53Q37 68 18 65 M53 31Q22 6 2 14 M54 51Q24 77 0 70 M85 32Q130 28 158 39"/></g></g>
+<!-- Prawn: rostrum, carapace, abdominal segments, walking legs and tail fan -->
+<g transform="translate(480 53)" stroke="#c2e1f1" stroke-width="1.5" fill="#125079" fill-opacity=".35">
+<path d="M24 39L2 34L22 28Q46 18 72 31Q87 44 71 59Q42 65 24 48Z"/><path d="M72 31Q93 30 101 49Q100 62 81 67L71 59Q82 45 72 31Z M101 49Q117 51 120 70Q112 82 94 79L81 67Q97 64 101 49Z M120 70Q132 83 123 99Q109 103 100 91L94 79Q110 82 120 70Z M123 99Q123 115 106 124L92 111L100 91Q112 103 123 99Z M106 124Q101 136 89 139L80 126L92 111Z"/><path d="M89 139Q85 159 62 164Q65 146 80 126 M89 139Q104 151 94 163Q81 154 80 143"/><circle cx="29" cy="36" r="3" fill="#c2e1f1"/><g fill="none"><path d="M24 30Q-3 1-41 5 M24 34Q-15 16-43 25 M38 55L24 74 11 80 M47 59L35 81 20 88 M56 60L48 87 36 94 M65 60L62 84 48 99 M77 66L73 91 62 99 M91 77l-9 15-7 3 M100 91l-13 12 M95 111l-13 7"/></g></g>
+<g stroke="#b6dcea" stroke-width="1.1" opacity=".6"><path d="M333 20q10-8 22 0-12 8-22 0l-8-5v10z M376 34q9-6 18 0-9 6-18 0l-6-4v8z M359 8q8-5 16 0-8 5-16 0l-5-4v8z"/><circle cx="465" cy="69" r="3"/><circle cx="476" cy="54" r="2"/><circle cx="190" cy="91" r="3"/></g></svg>
