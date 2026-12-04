@@ -23,21 +23,21 @@ Depends:
 Imports:
     FLicc,
     FLCore,
+    commonmark,
     ggplot2,
     grDevices,
+    shiny,
+    shinydashboard,
     stats,
     utils
 Suggests:
-    shiny,
-    shinydashboard,
-    commonmark,
     knitr,
     rmarkdown
 Remotes:
     Henning-Winker/FLicc,
     flr/FLCore
-URL: https://henning-winker.github.io/FLiccApp/, https://github.com/Henning-Winker/FLiccApp
-BugReports: https://github.com/Henning-Winker/FLiccApp/issues
+URL: https://sschirico.github.io/FLiccApp/, https://github.com/sschirico/FLiccApp
+BugReports: https://github.com/sschirico/FLiccApp/issues
 Roxygen: list(markdown = TRUE)
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.2

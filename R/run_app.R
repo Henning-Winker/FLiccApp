@@ -15,11 +15,6 @@
 #' @examples
 #' if (interactive()) run_app()
 run_app <- function(...) {
-  need <- c("shiny", "shinydashboard", "commonmark")
-  miss <- need[!vapply(need, requireNamespace, TRUE, quietly = TRUE)]
-  if (length(miss))
-    stop("The app needs: ", toString(miss), ". Install with install.packages(c(",
-         paste0("\"", miss, "\"", collapse = ", "), "))", call. = FALSE)
   check_graphics()
   dir <- system.file("app", package = "FLiccApp")
   if (!nzchar(dir)) stop("App folder not found: reinstall FLiccApp", call. = FALSE)
