@@ -39,18 +39,29 @@ link_card <- function(href, icon_name, title, text) {
     div(div(class = "lcard-title", title), div(class = "lcard-text", text)))
 }
 
+# Banner: text, links and buttons are native HTML/Shiny elements; the art is
+# www/marine-banner.webp (www/marine.svg is a line-art alternative), styled by
+# www/marine.css.
+marine_hero <- function(family, title, description, start_id = "start", website = NULL,
+                        art = "marine-banner.webp") {
+  tags$section(class = "marine-hero",
+    tags$div(class = "marine-copy",
+      tags$div(class = "marine-family", family),
+      tags$h1(title), tags$p(description),
+      tags$div(class = "marine-actions",
+        actionButton(start_id, "Start: 1 Setup", icon = icon("play"), class = "marine-start"),
+        if (!is.null(website)) tags$a(class = "marine-link", href = website,
+          target = "_blank", rel = "noopener noreferrer", icon("book-open"), "App website"))),
+    tags$img(class = "marine-art", src = art, alt = "", `aria-hidden` = "true"))
+}
+
 start_here_ui <- function(s) {
   div(class = "start",
-    div(class = "hero",
-      div(class = "hero-kicker", "Length-based stock assessment"),
-      h1("FLicc: integrated length-interval catch curves"),
-      p(class = "hero-lead",
-        "Estimate the spawning potential ratio (SPR) and fishing pressure from length compositions ",
-        "of the catch and life history, for one or several gears and years."),
-      div(class = "hero-actions",
-        actionButton("go_setup", "Start: 1 Setup", icon = icon("play"), class = "btn-hero"),
-        tags$a(class = "btn-ghost", href = links$app_site, target = "_blank", rel = "noopener",
-               icon("book-open"), " App website"))),
+    marine_hero("Length-based stock assessment",
+      "FLicc: integrated length-interval catch curves",
+      paste("Estimate the spawning potential ratio (SPR) and fishing pressure from length compositions",
+            "of the catch and life history, for one or several gears and years."),
+      start_id = "go_setup", website = links$app_site),
 
     fluidRow(
       column(7, box(width = 12, title = "What FLicc does", status = "primary",
