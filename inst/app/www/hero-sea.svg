@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 676 240" preserveAspectRatio="xMaxYMax meet" fill="none" stroke="#dbeafe" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Line-art sea life for the Start here banner (decorative). -->
+  <!-- particles -->
+  <g fill="#bfdbfe" stroke="none" opacity="0.45">
+    <circle cx="300" cy="40" r="1.6"/><circle cx="352" cy="22" r="1.2"/><circle cx="410" cy="58" r="1.5"/><circle cx="470" cy="30" r="1.1"/>
+    <circle cx="530" cy="70" r="1.6"/><circle cx="590" cy="38" r="1.2"/><circle cx="620" cy="96" r="1.4"/><circle cx="268" cy="96" r="1.1"/>
+    <circle cx="380" cy="120" r="1.3"/><circle cx="560" cy="140" r="1.2"/><circle cx="448" cy="96" r="1"/><circle cx="330" cy="168" r="1.2"/>
+  </g>
+  <!-- bubbles -->
+  <g stroke-width="1.2" opacity="0.5">
+    <circle cx="512" cy="96" r="4"/><circle cx="520" cy="80" r="2.6"/><circle cx="514" cy="66" r="1.8"/>
+    <circle cx="255" cy="120" r="3"/><circle cx="262" cy="106" r="2"/>
+  </g>
+  <!-- waves -->
+  <g stroke-width="1.2" opacity="0.35">
+    <path d="M150,200 C210,186 260,214 320,200 S430,186 490,200 S600,214 640,202"/>
+    <path d="M190,214 C250,202 300,226 360,214 S470,202 530,214 S610,224 640,218"/>
+    <path d="M120,186 C190,174 240,196 300,186 S400,172 460,184"/>
+  </g>
+
+  <!-- tuna-like fish -->
+  <g stroke-width="1.8" opacity="0.9">
+    <path d="M290,132 C320,104 380,94 440,104 C470,110 492,122 506,134 C492,146 470,156 440,160 C380,170 320,160 290,132 Z"/>
+    <path d="M290,132 L258,106 L270,132 L258,160 Z"/>
+    <path d="M372,100 C380,84 396,76 414,76 C404,86 400,94 402,102"/>
+    <path d="M384,164 C392,176 404,182 418,182 C410,174 406,168 406,162"/>
+    <path d="M430,136 C438,142 448,146 460,146"/>
+    <path d="M318,132 C360,126 410,126 470,130" stroke-width="1.1" opacity="0.6"/>
+    <path d="M482,118 C474,126 474,140 482,148" stroke-width="1.3"/>
+    <g stroke-width="1" opacity="0.7">
+      <path d="M346,104 l4,-6 M356,102 l4,-6 M366,101 l4,-6"/>
+      <path d="M346,160 l4,6 M356,162 l4,6 M366,163 l4,6"/>
+    </g>
+  </g>
+  <circle cx="490" cy="128" r="3.6" stroke-width="1.5"/>
+  <circle cx="490" cy="128" r="1.2" fill="#dbeafe" stroke="none"/>
+
+  <!-- small school -->
+  <g stroke-width="1.3" opacity="0.7">
+    <path d="M540,52 c6,-5 14,-5 20,0 c-6,5 -14,5 -20,0 z M540,52 l-6,-4 v8 z"/>
+    <path d="M570,70 c5,-4 12,-4 17,0 c-5,4 -12,4 -17,0 z M570,70 l-5,-3 v6 z"/>
+    <path d="M548,84 c5,-4 12,-4 17,0 c-5,4 -12,4 -17,0 z M548,84 l-5,-3 v6 z"/>
+    <path d="M596,46 c4,-3 10,-3 14,0 c-4,3 -10,3 -14,0 z M596,46 l-4,-3 v6 z"/>
+    <path d="M520,36 c4,-3 10,-3 14,0 c-4,3 -10,3 -14,0 z M520,36 l-4,-3 v6 z"/>
+  </g>
+
+  <!-- shrimp -->
+  <g stroke-width="1.5" opacity="0.88">
+    <path d="M616,150 C604,128 570,126 552,144 C540,156 542,176 556,186"/>
+    <path d="M606,160 C596,146 574,146 564,158 C556,166 558,178 566,184"/>
+    <path d="M616,150 C614,156 610,160 606,160"/>
+    <path d="M556,186 C560,186 564,186 566,184"/>
+    <path d="M598,134 L594,151 M584,129 L582,147 M570,132 L572,150 M558,140 L564,156 M550,154 L560,166 M548,170 L559,176" stroke-width="1.1" opacity="0.8"/>
+    <path d="M560,186 L546,196 M561,186 L556,202 M562,186 L568,200" stroke-width="1.3"/>
+    <path d="M546,196 C550,200 553,202 556,202 C560,202 565,201 568,200" stroke-width="1.1"/>
+    <path d="M616,148 L636,138" stroke-width="1.2"/>
+    <path d="M614,152 C640,142 658,118 670,94" stroke-width="1"/>
+    <path d="M612,154 C642,154 660,140 672,128" stroke-width="1"/>
+    <path d="M602,160 l4,12 M594,158 l2,13 M586,156 l0,13 M578,156 l-2,12" stroke-width="1" opacity="0.75"/>
+  </g>
+  <circle cx="608" cy="148" r="1.8" fill="#dbeafe" stroke="none"/>
+
+  <!-- seaweed -->
+  <g stroke-width="1.5" opacity="0.55">
+    <path d="M236,240 C226,214 248,198 236,172 C228,156 240,144 236,132"/>
+    <path d="M236,206 c-10,-4 -14,-12 -12,-20 M238,184 c10,-4 14,-12 12,-20 M236,156 c-8,-4 -10,-10 -8,-16"/>
+    <path d="M662,240 C654,224 668,214 660,200 C656,192 662,186 660,180"/>
+    <path d="M660,222 c-8,-3 -11,-9 -9,-16"/>
+  </g>
+  <!-- coral -->
+  <g stroke-width="1.4" opacity="0.5">
+    <path d="M520,240 v-20 M520,226 l-10,-12 M520,226 l12,-14 M510,214 l-4,-8 M510,214 l6,-8 M532,212 l-4,-8 M532,212 l6,-6"/>
+  </g>
+</svg>

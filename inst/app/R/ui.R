@@ -52,14 +52,21 @@ app_body <- function() {
       .formatbox { border: 1px dashed #b9c3c9; background: #fafbfc; padding: 10px 12px; font-size: 13px; margin-top: 10px; }
       /* Start here */
       .start { max-width: 1280px; margin: 0 auto; }
-      .hero { background: linear-gradient(120deg, #1e3a5f 0%, #2b5c9e 55%, #0d9488 100%); color: #fff;
-              border-radius: 10px; padding: 30px 34px 26px; margin: 4px 0 18px; box-shadow: 0 2px 6px rgba(15,23,42,0.18); }
+      .hero { position: relative; overflow: hidden; color: #fff; border-radius: 10px; padding: 30px 34px 28px; margin: 4px 0 18px;
+              background: url('hero-sea.svg') no-repeat right bottom / auto 100%,
+                          radial-gradient(ellipse at 78% 20%, rgba(96,165,250,0.28) 0%, rgba(96,165,250,0) 55%),
+                          linear-gradient(180deg, #0f5a92 0%, #0b4a7d 55%, #083a64 100%);
+              box-shadow: 0 2px 6px rgba(15,23,42,0.22); min-height: 210px; }
+      .hero > * { position: relative; max-width: 62%; }
+      @media (max-width: 1100px) { .hero { background: radial-gradient(ellipse at 78% 20%, rgba(96,165,250,0.28) 0%, rgba(96,165,250,0) 55%),
+                                                      linear-gradient(180deg, #0f5a92 0%, #0b4a7d 55%, #083a64 100%); }
+                                   .hero > * { max-width: 100%; } }
       .hero h1 { font-size: 30px; font-weight: 700; margin: 4px 0 10px; letter-spacing: -0.3px; }
-      .hero-kicker { text-transform: uppercase; letter-spacing: 2px; font-size: 12px; font-weight: 700; color: #a7f3d0; }
-      .hero-lead { font-size: 17px; line-height: 1.5; max-width: 820px; color: #e2e8f0; margin-bottom: 18px; }
+      .hero-kicker { text-transform: uppercase; letter-spacing: 2px; font-size: 12px; font-weight: 700; color: #93c5fd; }
+      .hero-lead { font-size: 17px; line-height: 1.5; color: #dbeafe; margin-bottom: 18px; }
       .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-      .btn-hero { background: #fff; color: #1e3a5f; border: 0; font-weight: 700; height: 44px; padding: 0 24px; border-radius: 22px; }
-      .btn-hero:hover, .btn-hero:focus { background: #ccfbf1; color: #134e4a; }
+      .btn-hero { background: #fff; color: #0b4a7d; border: 0; font-weight: 700; height: 44px; padding: 0 24px; border-radius: 22px; }
+      .btn-hero:hover, .btn-hero:focus { background: #dbeafe; color: #0b4a7d; }
       .btn-ghost { color: #fff; border: 1px solid rgba(255,255,255,0.6); height: 44px; line-height: 42px; padding: 0 20px;
                    border-radius: 22px; font-weight: 600; text-decoration: none; }
       .btn-ghost:hover, .btn-ghost:focus { color: #fff; background: rgba(255,255,255,0.12); text-decoration: none; }

@@ -11,3 +11,10 @@
   alfonsino example; both can be downloaded in Setup.
 * Package website (pkgdown) with the app guide, install notes and a user guide
   that repeats the app's example run in a script.
+
+# FLiccApp 0.1.1
+
+* Start here banner restyled in deep ocean blue with line-art sea life
+  (`inst/app/www/hero-sea.svg`); the art is hidden on narrow screens.
+* `dev/start_here_and_site_pattern.md`: the layout of the Start here page and
+  the package website, for reuse in other apps.

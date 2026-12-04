@@ -1,7 +1,7 @@
 Package: FLiccApp
 Type: Package
 Title: Shiny App for FLicc Length-Interval Catch-Curve Assessment
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: c(
     person("Henning", "Winker", email = "henning.winker@fao.org",
            role = c("aut", "cre")),
