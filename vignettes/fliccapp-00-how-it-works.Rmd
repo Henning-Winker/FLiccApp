@@ -1,0 +1,21 @@
+---
+title: "How the FLicc app works"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{How the FLicc app works}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+This article is the app's own guide (its **Start here** step). To install the app and start it see `vignette("fliccapp-01-install")`; to repeat an app run in a script see `vignette("fliccapp-02-user-guide")`. The model itself, its options and diagnostics are described in the [FLicc user guide](https://henning-winker.github.io/FLicc/FLicc_user_guide.html).
+
+![The FLicc workflow: inputs, the three model components of `fiticc()` and outputs. Sexed data and age–length keys are used in FLicc scripts; the app does not take them yet.](figures/flicc-workflow.svg){width=100%}
+
+```{r guide, echo = FALSE, results = "asis"}
+# The app's guide; from the source tree when building the site, else from the installed package
+f <- "../inst/app/guide/app-guide.md"
+if (!file.exists(f)) f <- system.file("app", "guide", "app-guide.md", package = "FLiccApp")
+cat(readLines(f, warn = FALSE, encoding = "UTF-8"), sep = "\n")
+```

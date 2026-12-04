@@ -40,11 +40,16 @@ vignettes/*.pdf
 .Renviron
 .env
 
-# pkgdown site
-docs/
+# pkgdown site: docs/ is committed (served by GitHub Pages)
 
 # translation temp files
 po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+# macOS
+.DS_Store
+
+# built vignettes
+inst/doc
