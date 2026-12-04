@@ -53,7 +53,13 @@ Rules:
 **Banner (hero):**
 - A small capitals kicker (field), an H1 naming the model, one sentence saying what it estimates from what, and two buttons: a white pill "Start: 1 Setup" (`actionButton`) and a ghost pill linking to the app website.
 - **Colour:** deep ocean blue, in the style of the NFIFM Toolbox concept note. A vertical gradient `#0f5a92 → #0b4a7d → #083a64` with a soft light patch upper right. Kicker `#93c5fd`, lead text `#dbeafe`.
-- **Art:** `www/hero-sea.svg`, white line art (`stroke="#dbeafe"`, about 1.5 px, varying opacity): a large fish, a small school, a shrimp, seaweed, coral, waves, bubbles and dots. It is a CSS background layer anchored right-bottom at 100% of the banner's height (`preserveAspectRatio="xMaxYMax meet"`). The text is limited to 62% of the width so it never overlaps the art.
+- **Art (two background layers, both white line art, `stroke="#dbeafe"`, about 1.5–2 px, varying opacity):**
+  - `www/hero-sea.svg`, anchored right-bottom at 100% of the banner's height (`preserveAspectRatio="xMaxYMax meet"`). It holds a tuna facing right, a school of four small fish above it, a shrimp facing left, seaweed, coral, waves, bubbles and dots.
+    - **Tuna:** both dorsal fins and the anal fin rise at the front and sweep back toward the tail, with finlets along the back and belly of the tail stalk, a crescent (lunate) tail, and a long pectoral fin pointing back.
+    - **Shrimp:** long antennae sweeping up and to the left, a serrated rostrum, a segmented abdomen curling down to a tail fan, walking legs and swimmerets.
+  - `www/hero-squid.svg`, placed in the open space under the lead text, right of the buttons: `no-repeat 48% 92% / auto 38%`. The mantle tip points right and the arms trail left.
+  - The text is limited to 62% of the width so it never overlaps the main art.
+  - The art follows the NFIFM Toolbox concept note's banner (Nov 2026) in style only; all drawings are new.
 - **Narrow screens:** below 1100 px the art layer is dropped (gradient only) and the text uses the full width.
 - **No FAO or UN logo for now** (the user's decision, 4 Dec 2026). If one is added later, it needs FAO clearance and goes in its own layer, not in the art SVG.
 - To change the art for another app, swap the creatures (for example tuna and shark for JABBA, a sampling boat and measuring board for FLOSS) and keep the same stroke colour and line weights.
@@ -84,6 +90,7 @@ The app finds sections by heading, so keep the names. Start the file with an HTM
 .start { max-width: 1280px; margin: 0 auto; }
 .hero { position: relative; overflow: hidden; color: #fff; border-radius: 10px; padding: 30px 34px 28px; margin: 4px 0 18px;
         background: url('hero-sea.svg') no-repeat right bottom / auto 100%,
+                      url('hero-squid.svg') no-repeat 48% 92% / auto 38%,
                     radial-gradient(ellipse at 78% 20%, rgba(96,165,250,0.28) 0%, rgba(96,165,250,0) 55%),
                     linear-gradient(180deg, #0f5a92 0%, #0b4a7d 55%, #083a64 100%);
         box-shadow: 0 2px 6px rgba(15,23,42,0.22); min-height: 210px; }
@@ -118,6 +125,12 @@ The app finds sections by heading, so keep the names. Start the file with an HTM
 .guide th { background: #f3f6f8; }
 .guide code { color: #22404f; background: #f3f6f8; }
 ```
+
+**Template images** (`dev/templates/`):
+- `start_here_banner_template.png`: the banner with placeholder text (field, title, one-sentence lead, the two buttons) at 2× resolution.
+- `start_here_banner_template.html`: the source of that PNG. Open it in a browser and edit the text for a mock-up of another app.
+- `start_here_banner_art.png` and `start_here_banner_squid.png`: the two art layers on a transparent background (for slides, posters, or other apps).
+- `start_here_page_layout.png`: the full FLicc Start here page, as the layout reference (banner → What it does + Links → workflow → The app + Start button).
 
 ## 3. Website (pkgdown)
 

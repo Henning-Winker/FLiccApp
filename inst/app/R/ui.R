@@ -54,6 +54,7 @@ app_body <- function() {
       .start { max-width: 1280px; margin: 0 auto; }
       .hero { position: relative; overflow: hidden; color: #fff; border-radius: 10px; padding: 30px 34px 28px; margin: 4px 0 18px;
               background: url('hero-sea.svg') no-repeat right bottom / auto 100%,
+                          url('hero-squid.svg') no-repeat 48% 92% / auto 38%,
                           radial-gradient(ellipse at 78% 20%, rgba(96,165,250,0.28) 0%, rgba(96,165,250,0) 55%),
                           linear-gradient(180deg, #0f5a92 0%, #0b4a7d 55%, #083a64 100%);
               box-shadow: 0 2px 6px rgba(15,23,42,0.22); min-height: 210px; }

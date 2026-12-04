@@ -18,47 +18,69 @@
     <path d="M120,186 C190,174 240,196 300,186 S400,172 460,184"/>
   </g>
 
-  <!-- tuna-like fish -->
-  <g stroke-width="1.8" opacity="0.9">
-    <path d="M290,132 C320,104 380,94 440,104 C470,110 492,122 506,134 C492,146 470,156 440,160 C380,170 320,160 290,132 Z"/>
-    <path d="M290,132 L258,106 L270,132 L258,160 Z"/>
-    <path d="M372,100 C380,84 396,76 414,76 C404,86 400,94 402,102"/>
-    <path d="M384,164 C392,176 404,182 418,182 C410,174 406,168 406,162"/>
-    <path d="M430,136 C438,142 448,146 460,146"/>
-    <path d="M318,132 C360,126 410,126 470,130" stroke-width="1.1" opacity="0.6"/>
-    <path d="M482,118 C474,126 474,140 482,148" stroke-width="1.3"/>
-    <g stroke-width="1" opacity="0.7">
-      <path d="M346,104 l4,-6 M356,102 l4,-6 M366,101 l4,-6"/>
-      <path d="M346,160 l4,6 M356,162 l4,6 M366,163 l4,6"/>
+  <!-- tuna (facing right): fins sweep back, finlets, crescent tail -->
+  <g transform="translate(14,4)">
+    <g stroke-width="1.8" opacity="0.92">
+      <!-- body -->
+      <path d="M500,130 C490,113 462,100 420,98 C372,96 322,110 290,126 L284,130 L290,134 C322,150 372,164 420,162 C462,160 490,147 500,130 Z"/>
+      <!-- lunate tail -->
+      <path d="M287,128 C277,116 266,99 250,84 C262,103 267,118 271,130 C267,142 262,157 250,176 C266,161 277,144 287,132"/>
+      <!-- first dorsal (rises at the front, sweeps back) -->
+      <path d="M432,99 C424,86 412,78 398,74 C401,84 400,94 396,100"/>
+      <!-- second dorsal and anal fin (sickle, pointing back) -->
+      <path d="M374,100 C368,88 358,80 344,76 C349,87 350,96 348,104"/>
+      <path d="M374,160 C368,172 358,180 344,184 C349,173 350,164 348,156"/>
+      <!-- pectoral fin, long and pointing back -->
+      <path d="M454,126 C440,121 420,123 396,133 C420,135 440,135 454,132 Z" stroke-width="1.4"/>
+      <!-- pelvic fin -->
+      <path d="M444,157 C438,164 430,168 422,170 C428,164 430,160 430,156" stroke-width="1.3"/>
+      <!-- gill cover and mouth -->
+      <path d="M470,106 C459,118 459,142 470,154" stroke-width="1.4"/>
+      <path d="M500,130 C494,134 488,136 480,136" stroke-width="1.3"/>
     </g>
+    <!-- finlets above and below the tail stalk -->
+    <g stroke-width="1.2" opacity="0.8">
+      <path d="M338,107 l-7,-5 l1,6 M326,111 l-7,-5 l1,6 M314,115 l-6,-4 l1,5 M303,119 l-6,-4 l1,5"/>
+      <path d="M338,153 l-7,5 l1,-6 M326,149 l-7,5 l1,-6 M314,145 l-6,4 l1,-5 M303,141 l-6,4 l1,-5"/>
+    </g>
+    <!-- lateral line and band -->
+    <path d="M462,124 C420,118 360,120 296,128" stroke-width="1.1" opacity="0.6"/>
+    <path d="M466,142 C430,146 380,146 318,138" stroke-width="1" opacity="0.4"/>
+    <circle cx="484" cy="124" r="3.8" stroke-width="1.5"/>
+    <circle cx="484" cy="124" r="1.3" fill="#dbeafe" stroke="none"/>
   </g>
-  <circle cx="490" cy="128" r="3.6" stroke-width="1.5"/>
-  <circle cx="490" cy="128" r="1.2" fill="#dbeafe" stroke="none"/>
 
-  <!-- small school -->
-  <g stroke-width="1.3" opacity="0.7">
-    <path d="M540,52 c6,-5 14,-5 20,0 c-6,5 -14,5 -20,0 z M540,52 l-6,-4 v8 z"/>
-    <path d="M570,70 c5,-4 12,-4 17,0 c-5,4 -12,4 -17,0 z M570,70 l-5,-3 v6 z"/>
-    <path d="M548,84 c5,-4 12,-4 17,0 c-5,4 -12,4 -17,0 z M548,84 l-5,-3 v6 z"/>
-    <path d="M596,46 c4,-3 10,-3 14,0 c-4,3 -10,3 -14,0 z M596,46 l-4,-3 v6 z"/>
-    <path d="M520,36 c4,-3 10,-3 14,0 c-4,3 -10,3 -14,0 z M520,36 l-4,-3 v6 z"/>
+  <!-- small school (facing right) -->
+  <g stroke-width="1.3" opacity="0.65">
+    <path d="M318,48 c-6,-5 -14,-5 -20,0 c6,5 14,5 20,0 z M298,48 l-6,-4 v8 z"/>
+    <path d="M348,36 c-5,-4 -12,-4 -17,0 c5,4 12,4 17,0 z M331,36 l-5,-3 v6 z"/>
+    <path d="M346,62 c-5,-4 -12,-4 -17,0 c5,4 12,4 17,0 z M329,62 l-5,-3 v6 z"/>
+    <path d="M378,50 c-4,-3 -10,-3 -14,0 c4,3 10,3 14,0 z M364,50 l-4,-3 v6 z"/>
   </g>
 
-  <!-- shrimp -->
-  <g stroke-width="1.5" opacity="0.88">
-    <path d="M616,150 C604,128 570,126 552,144 C540,156 542,176 556,186"/>
-    <path d="M606,160 C596,146 574,146 564,158 C556,166 558,178 566,184"/>
-    <path d="M616,150 C614,156 610,160 606,160"/>
-    <path d="M556,186 C560,186 564,186 566,184"/>
-    <path d="M598,134 L594,151 M584,129 L582,147 M570,132 L572,150 M558,140 L564,156 M550,154 L560,166 M548,170 L559,176" stroke-width="1.1" opacity="0.8"/>
-    <path d="M560,186 L546,196 M561,186 L556,202 M562,186 L568,200" stroke-width="1.3"/>
-    <path d="M546,196 C550,200 553,202 556,202 C560,202 565,201 568,200" stroke-width="1.1"/>
-    <path d="M616,148 L636,138" stroke-width="1.2"/>
-    <path d="M614,152 C640,142 658,118 670,94" stroke-width="1"/>
-    <path d="M612,154 C642,154 660,140 672,128" stroke-width="1"/>
-    <path d="M602,160 l4,12 M594,158 l2,13 M586,156 l0,13 M578,156 l-2,12" stroke-width="1" opacity="0.75"/>
+  <!-- shrimp (facing left): long antennae, rostrum, segmented abdomen curling to a tail fan -->
+  <g transform="translate(546,110) scale(0.9)">
+    <g stroke-width="2" opacity="0.9">
+      <path d="M32,14 C46,5 70,5 86,11 L88,31 C72,35 48,35 32,28 Z"/>
+      <path d="M32,18 L4,17 M10,17 l3,-3 M17,17 l3,-3 M24,17 l3,-3" stroke-width="1.6"/>
+      <path d="M86,11 C106,9 124,21 128,41 C130,58 122,72 108,80"/>
+      <path d="M88,31 C100,31 109,39 111,50 C112,60 107,68 99,73"/>
+      <path d="M98,10 L96,32 M110,14 L104,36 M120,23 L108,43 M127,37 L111,52 M126,54 L109,62 M118,70 L102,71" stroke-width="1.5"/>
+      <path d="M108,80 L100,74"/>
+      <path d="M104,77 L84,92 M104,77 L94,99 M104,77 L108,99" stroke-width="1.6"/>
+      <path d="M84,92 C88,98 100,101 108,99" stroke-width="1.4"/>
+      <path d="M58,8 C62,16 62,26 58,34" stroke-width="1.3" opacity="0.6"/>
+    </g>
+    <g stroke-width="1.3" opacity="0.85">
+      <path d="M33,22 C14,2 -12,-14 -40,-26"/>
+      <path d="M33,24 C12,10 -14,0 -46,-4"/>
+      <path d="M33,20 C24,12 14,8 2,6"/>
+      <path d="M44,33 l-7,15 l-5,4 M52,34 l-5,17 l-3,3 M60,34 l-3,17 M68,34 l-1,16 M76,33 l1,14"/>
+      <path d="M96,32 l-3,9 M104,37 l-5,8 M110,47 l-7,6 M110,59 l-7,4"/>
+    </g>
+    <circle cx="37" cy="17" r="3" stroke-width="1.6"/>
+    <circle cx="37" cy="17" r="1.1" fill="#dbeafe" stroke="none"/>
   </g>
-  <circle cx="608" cy="148" r="1.8" fill="#dbeafe" stroke="none"/>
 
   <!-- seaweed -->
   <g stroke-width="1.5" opacity="0.55">

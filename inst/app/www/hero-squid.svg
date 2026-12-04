@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 90" fill="none" stroke="#dbeafe" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Line-art squid for the Start here banner (decorative): mantle tip to the right, arms trailing left. -->
+  <g transform="translate(190,30) rotate(80) scale(0.95)" stroke-width="2" opacity="0.9">
+    <path d="M0,0 C8,14 12,40 12,70 L12,82 C6,86 -6,86 -12,82 L-12,70 C-12,40 -8,14 0,0 Z"/>
+    <path d="M1,6 C11,14 19,26 15,36 C9,31 5,29 2,31"/>
+    <path d="M-1,6 C-11,14 -19,26 -15,36 C-9,31 -5,29 -2,31"/>
+    <path d="M0,12 C2,34 2,56 0,76" stroke-width="1.3" opacity="0.6"/>
+    <path d="M-12,82 C-6,78 6,78 12,82" stroke-width="1.5"/>
+    <path d="M-9,85 C-10,92 -8,98 -5,101 L5,101 C8,98 10,92 9,85"/>
+    <circle cx="-4" cy="92" r="3" stroke-width="1.5"/>
+    <circle cx="-4" cy="92" r="1" fill="#dbeafe" stroke="none"/>
+    <g stroke-width="1.7">
+      <path d="M-4,101 C-8,116 -2,128 -8,142"/>
+      <path d="M-1,101 C-3,118 2,130 -2,146"/>
+      <path d="M2,101 C3,118 8,128 4,144"/>
+      <path d="M4,101 C10,114 6,126 12,138"/>
+      <path d="M-6,101 C-16,124 -4,150 -18,172 c-4,5 -11,2 -8,-4"/>
+      <path d="M6,101 C14,126 6,150 20,170 c4,5 11,1 6,-6"/>
+    </g>
+  </g>
+  <g fill="#bfdbfe" stroke="none" opacity="0.5"><circle cx="196" cy="14" r="1.4"/><circle cx="186" cy="6" r="1"/></g>
+</svg>
